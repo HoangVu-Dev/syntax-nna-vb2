@@ -17,6 +17,7 @@
     <div class="glogo">AS</div>
     <h1 id="gtitle">Analysing Sentences</h1>
     <p class="gsub">Đọc sách theo chương · luyện thi Syntax</p>
+    <div class="ggoo" id="ggoo" hidden><div id="ggbtn"></div><div class="gor"><span>hoặc nhận mã qua email</span></div></div>
     <form id="gform1" autocomplete="on">
       <label class="glab" for="gemail">Email</label>
       <input id="gemail" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" required>
@@ -30,7 +31,7 @@
       <div class="glinks"><button type="button" class="glink" id="gresend" disabled>Gửi lại mã</button><button type="button" class="glink" id="gback">Đổi email</button></div>
     </form>
     <div class="gmsg" id="gmsg" role="status" aria-live="polite"></div>
-    <p class="gnote">Mã chỉ dùng một lần, hết hạn sau 10 phút. Tài khoản lạ có thể bị quản trị viên khoá.</p>
+    <p class="gnote"><b>Không cần mật khẩu, nên không có chuyện quên mật khẩu.</b> Mỗi lần đăng nhập trên máy mới, bạn chỉ cần bấm Google hoặc nhập mã 6 số gửi về email (mã dùng một lần, hết hạn sau 10 phút). Máy sẽ nhớ đăng nhập 30 ngày. Tài khoản lạ có thể bị quản trị viên khoá.</p>
   </div>
 </div>
 
@@ -147,11 +148,13 @@
     </div>
     <div class="apane" data-ap="users">
       <div class="atools">
-        <input type="search" id="aq" placeholder="Tìm email…" aria-label="Tìm email">
-        <select id="af" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="pending">Chờ duyệt</option><option value="active">Đang hoạt động</option><option value="locked">Đã khoá</option></select>
-        <form id="aadd" class="aadd"><input type="email" id="anew" placeholder="Thêm / mời email…" aria-label="Email mời"><button class="qbtn pri">Thêm</button></form>
+        <input type="search" id="aq" placeholder="Tìm email, tên, ghi chú…" aria-label="Tìm tài khoản">
+        <select id="asort" aria-label="Sắp xếp"><option value="new">Mới tạo trước</option><option value="seen">Hoạt động gần nhất</option><option value="email">Theo email A–Z</option></select>
+        <form id="aadd" class="aadd"><input type="email" id="anew" placeholder="Thêm / mời email…" aria-label="Email mời"><button class="qbtn pri">Mời</button></form>
       </div>
-      <div class="scroll"><table class="atable stack" id="atable"><thead><tr><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Tạo lúc</th><th>Đăng nhập cuối</th><th>Lần</th><th>Thao tác</th></tr></thead><tbody></tbody></table></div>
+      <div class="abulk" id="abulk" hidden><label><input type="checkbox" id="aall"> <span id="aseln">0 đã chọn</span></label><button type="button" class="qbtn sm danger" id="ablock">Khoá các tài khoản đã chọn</button><button type="button" class="qbtn sm" id="abopen">Mở khoá</button><button type="button" class="qbtn sm" id="abclear">Bỏ chọn</button></div>
+      <div class="ulist" id="ulist"></div>
+      <p class="anote">Nhãn <span class="tag new">Mới</span> = tạo trong 7 ngày và không do admin mời — nên xem qua. Khoá xong, người đó bị đẩy ra ngay ở lần thao tác kế tiếp (tối đa 10 phút).</p>
     </div>
     <div class="apane" data-ap="fb" hidden><div class="atools"><select id="afs" aria-label="Lọc góp ý"><option value="new">Chưa xử lý</option><option value="">Tất cả</option><option value="done">Đã xử lý</option></select></div><div id="afb"></div></div>
     <div class="apane" data-ap="set" hidden>

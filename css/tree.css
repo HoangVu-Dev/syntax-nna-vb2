@@ -13,52 +13,59 @@ body.te-open{overflow:hidden}
 .te-b.sm{min-height:32px;padding:0 10px}
 .te-b.danger{color:#b91c1c}
 .te-b:disabled{opacity:.5}
-.te-body{flex:1;display:grid;grid-template-columns:230px minmax(0,1fr) 230px;min-height:0}
-.te-pal,.te-prop{overflow:auto;padding:12px;background:var(--card);border-right:1px solid var(--line)}
-.te-prop{border-right:0;border-left:1px solid var(--line)}
-.te-pal h3,.te-prop h3{font-size:12.5px;color:var(--mute);font-weight:600;margin:10px 0 6px}
-.te-pal h3:first-child,.te-prop h3:first-child{margin-top:0}
+.te-body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}
+.te-pal{overflow:auto;padding:12px;background:var(--card);border-right:1px solid var(--line)}
+.te-pal h3{font-size:12.5px;color:var(--mute);font-weight:600;margin:12px 0 6px}.te-pal h3 small{font-weight:400}
+.te-pal h3:first-child{margin-top:0}
 .te-chips{display:flex;flex-wrap:wrap;gap:5px}
-.te-c{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:5px 9px;font:600 13px "Be Vietnam Pro",sans-serif;cursor:grab;touch-action:none;user-select:none}
+.te-c{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:5px 9px;font:600 13px "Be Vietnam Pro",sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .te-c.ft{font-weight:500;font-size:12px;color:#4b5563}
-.te-c.wd{font:italic 14px Georgia,serif;color:var(--acc)}
-.te-c.used{opacity:.4}
+.te-c.wd{font:italic 15px Georgia,serif;color:var(--acc);padding:5px 10px;background:var(--card)}
+.te-c.gap{font-style:normal;min-width:34px}
+.te-c.used{opacity:.38}
 .te-c.on{background:var(--acc);color:#fff;border-color:transparent}
 .te-c:hover{border-color:var(--acc)}
 .te-own{display:flex;gap:4px;margin-top:6px}.te-own input{flex:1;min-width:0;min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:14px}
+.te-own.w{margin:0;flex:0 1 120px}.te-own.w input{font:italic 14px Georgia,serif}
 .te-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.te-words{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;background:color-mix(in srgb,var(--acc) 7%,var(--card));border-bottom:1px solid var(--line)}
+.te-wl{font-size:12.5px;font-weight:600;color:var(--mute);margin-right:4px}
+.te-wsep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.te-tip{padding:7px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);background:var(--bg)}
+.te-tip b{color:var(--ink)}
 .te-res{margin:10px 12px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 14%,var(--bg));font-size:14px}
 .te-res.ok{background:color-mix(in srgb,#16a34a 14%,var(--bg))}
 .te-res[hidden],.te-ans[hidden],.te-brbox[hidden]{display:none}
 .te-brbox{padding:10px 12px 0}.te-brbox textarea{width:100%;min-height:70px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px}
 .te-brrow{display:flex;gap:8px;align-items:center;margin-top:6px}.te-err{color:#dc2626;font-size:13px}
-.te-canvas{position:relative;flex:1;overflow:auto;padding:24px 20px 60px;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 1px) 0 0/18px 18px}
-.te-lines{position:absolute;left:0;top:0;pointer-events:none;stroke:currentColor;stroke-width:1.3;fill:none;opacity:.6}
-.te-tree{position:relative;display:inline-flex;min-width:100%;justify-content:center}
-.te-n{display:flex;flex-direction:column;align-items:center;padding:0 6px}
-.te-lab{position:relative;z-index:1;min-width:34px;padding:3px 8px;border-radius:8px;border:1.5px solid transparent;background:var(--bg);font:700 14px "Be Vietnam Pro",sans-serif;text-align:center;cursor:pointer;touch-action:none;user-select:none;line-height:1.25}
-.te-lab .te-ft{display:block;font:500 11px "Be Vietnam Pro",sans-serif;color:#6b7280}
-.te-lab.empty{border:1.5px dashed var(--mute);color:var(--mute)}
-.te-lab.sel,.te-leaf.sel{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.te-canvas{position:relative;flex:1;overflow:auto;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1px) 0 0/18px 18px}
+.te-tree{position:relative;min-height:100%}
+.te-lines{position:absolute;left:0;top:0;pointer-events:none;stroke:currentColor;stroke-width:1.3;fill:none;opacity:.65}
+.te-lab,.te-leaf,.te-trib{position:absolute;transform:translateX(-50%);z-index:1;user-select:none;-webkit-user-select:none;touch-action:none;white-space:nowrap}
+.te-lab{min-width:40px;height:auto;padding:4px 10px;border-radius:8px;border:1.5px solid transparent;font:700 14px/18px "Be Vietnam Pro",sans-serif;text-align:center;cursor:pointer;background:transparent}
+.te-lab:hover,.te-leaf:hover{background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
+.te-lab .te-ft{display:block;font:500 11px/14px "Be Vietnam Pro",sans-serif;color:#6b7280}
+.te-lab.empty{border:1.5px dashed var(--mute);color:var(--mute);background:var(--bg)}
+.te-lab.sel,.te-leaf.sel{border-color:var(--acc);background:var(--bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
 .te-lab.ok{border-color:#16a34a;background:color-mix(in srgb,#16a34a 10%,var(--bg))}
 .te-lab.bad{border-color:#dc2626;background:color-mix(in srgb,#dc2626 8%,var(--bg))}
-.te-kids{display:flex;align-items:flex-start;gap:4px;margin-top:34px}
-.te-leaf{position:relative;z-index:1;padding:3px 7px;border-radius:7px;border:1.5px solid transparent;background:var(--bg);font:italic 15px Georgia,serif;color:var(--acc);cursor:pointer;touch-action:none;user-select:none;white-space:nowrap}
-.te-add{align-self:center;width:26px;height:26px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--acc) 55%,var(--line));color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:15px;opacity:.55;background:var(--bg);margin-top:2px}
-.te-n:hover>.te-kids>.te-add,.te-add.te-over,body.te-dragging .te-add{opacity:1}
-.te-trib{margin-top:34px;padding:4px 10px;min-width:60px;text-align:center;font:italic 15px Georgia,serif;color:var(--acc);background:var(--bg);border-radius:6px}
-.te-over{outline:3px solid var(--acc)!important;outline-offset:2px;background:color-mix(in srgb,var(--acc) 12%,var(--bg))!important}
-.te-start{margin:40px auto;max-width:420px;text-align:center;padding:28px;border:2px dashed var(--line);border-radius:16px;background:var(--bg)}
+.te-leaf{padding:3px 8px;border-radius:7px;border:1.5px solid transparent;font:italic 15px/20px Georgia,serif;color:var(--acc);cursor:pointer}
+.te-trib{padding:2px 8px;font:italic 15px/20px Georgia,serif;color:var(--acc)}
+.te-in{font:inherit;width:auto;min-width:3ch;border:0;outline:0;background:transparent;color:inherit;text-align:center;padding:0}
+.te-tb{position:absolute;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
+.te-tb button{min-height:32px;min-width:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--bg);font:600 13px "Be Vietnam Pro",sans-serif;cursor:pointer}
+.te-tb button:hover{background:rgba(255,255,255,.16)}
+.te-tb button.on{background:rgba(255,255,255,.25)}
+.te-tb button.del{color:#fca5a5}.te-tb button.del:hover{background:#dc2626;color:#fff}
+.te-tb i{width:1px;height:20px;background:rgba(255,255,255,.25);margin:0 3px}
+.te-over{outline:3px solid var(--acc)!important;outline-offset:2px;background:color-mix(in srgb,var(--acc) 14%,var(--bg))!important}
+.te-start{margin:40px auto;max-width:440px;text-align:center;padding:28px;border:2px dashed var(--line);border-radius:16px;background:var(--bg)}
 .te-start p{margin:0 0 12px;color:var(--mute)}
-.te-ans{padding:0 12px 12px}.te-ans h3{font-size:14px;margin:6px 0}
-.te-hint{font-size:13px;color:var(--mute);line-height:1.5}
-.te-l{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);margin:6px 0}
-.te-l input{min-height:36px;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
-.te-chk{display:flex;gap:6px;align-items:center;font-size:13px;margin:10px 0}
-.te-row{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-.te-foot{padding:8px 14px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);background:var(--card)}
-.te-trash{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:12px 22px;border-radius:12px;background:#dc2626;color:#fff;font-weight:600;z-index:5}
+.te-ans{padding:0 12px 12px;max-height:40%;overflow:auto;border-top:1px solid var(--line)}.te-ans h3{font-size:14px;margin:8px 0}
+.te-trash{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:12px 22px;border-radius:12px;background:#dc2626;color:#fff;font-weight:600;z-index:5}
 .te-trash[hidden]{display:none}
 .te-ghost{position:fixed;z-index:200;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--acc);color:#fff;font:600 13px "Be Vietnam Pro",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 body.te-dragging,body.te-dragging *{cursor:grabbing!important}
-@media(max-width:900px){.te-modal{padding:0}.te-win{border-radius:0}.te-body{grid-template-columns:1fr;grid-template-rows:auto minmax(260px,1fr) auto}.te-pal{max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}.te-prop{max-height:28vh;border-left:0;border-top:1px solid var(--line)}.te-pal h3{margin:6px 0 4px}}
+@media(max-width:900px){.te-modal{padding:0}.te-win{border-radius:0}.te-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .te-pal{max-height:19vh;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}.te-pal h3{margin:6px 0 4px}
+  .te-head{padding:8px 10px}.te-hb .te-b{min-height:34px;padding:0 10px}.te-words{padding:6px 10px;max-height:18vh;overflow:auto;gap:4px}.te-c.wd{padding:3px 8px;font-size:14px}.te-tip{padding:5px 10px;font-size:12px}.te-tb button{min-width:30px;padding:0 6px;font-size:12.5px}}

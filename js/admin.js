@@ -36,18 +36,41 @@ function showAdmin(){if(location.hash!=='#admin')return;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));$('v-admin').classList.add('on');window.scrollTo(0,0);load()}
 async function load(){$('astats').innerHTML='<span class="anote">Đang tải…</span>';const j=await window.api('admin.list');
   if(!j.ok){$('astats').innerHTML=`<span class="anote">${esc(j.msg||'Không tải được')}</span>`;return}D=j;render()}
+const DAY=86400000;
+const ago=v=>{if(!v)return 'chưa';const t=new Date(v).getTime();if(isNaN(t))return '—';const m=Math.round((Date.now()-t)/60000);
+  if(m<2)return 'vừa xong';if(m<60)return m+' phút trước';const h=Math.round(m/60);if(h<24)return h+' giờ trước';const d=Math.round(h/24);if(d<31)return d+' ngày trước';return fmt(v).slice(0,10)};
+function device(ua){ua=String(ua||'');if(!ua)return '';
+  const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS X|Macintosh/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Máy khác';
+  const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'';return os+(br?' · '+br:'')}
+const isNew=x=>x.role!=='admin'&&Date.now()-new Date(x.created).getTime()<7*DAY&&!/^Mời/.test(String(x.note||''));
+const online=x=>x.status!=='locked'&&x.lastSeen&&Date.now()-new Date(x.lastSeen).getTime()<20*60000;
+let FIL='',SEL=new Set();
+const FILTERS=[['','Tất cả',()=>true],['new','Mới (7 ngày)',isNew],['online','Đang dùng',online],['pending','Chờ duyệt',x=>x.status==='pending'],['active','Hoạt động',x=>x.status==='active'],['locked','Đã khoá',x=>x.status==='locked']];
 function render(){
-  const u=D.users,c=k=>u.filter(x=>x.status===k).length,nf=D.feedback.filter(f=>f.status!=='done').length;
-  $('astats').innerHTML=`<div><b>${u.length}</b><span>tài khoản</span></div><div><b>${c('active')}</b><span>hoạt động</span></div><div><b>${c('pending')}</b><span>chờ duyệt</span></div><div><b>${c('locked')}</b><span>đã khoá</span></div><div><b>${nf}</b><span>góp ý mới</span></div>`;
+  const u=D.users,nf=D.feedback.filter(f=>f.status!=='done').length;
+  $('astats').innerHTML=FILTERS.map(([k,l,fn])=>`<button type="button" class="ast${FIL===k?' on':''}${k==='new'&&u.filter(fn).length?' hot':''}${k==='pending'&&u.filter(fn).length?' hot':''}" data-fil="${k}"><b>${u.filter(fn).length}</b><span>${l}</span></button>`).join('')+`<button type="button" class="ast" data-gofb="1"><b>${nf}</b><span>Góp ý mới</span></button>`;
   $('afbn').textContent=nf?`(${nf})`:'';
-  const q=$('aq').value.trim().toLowerCase(),f=$('af').value;
-  const rows=u.filter(x=>(!q||x.email.includes(q))&&(!f||x.status===f)).sort((a,b)=>(b.status==='pending')-(a.status==='pending')||String(b.lastLogin||'').localeCompare(String(a.lastLogin||'')));
-  $('atable').tBodies[0].innerHTML=rows.map(x=>{const [lab,cls]=ST[x.status]||[x.status,''];const self=window.AUTH.me().email===x.email;
-    const acts=x.role==='admin'?'<span class="anote">Admin (sửa trong sheet Config)</span>':[
-      x.status==='pending'?`<button class="qbtn sm pri" data-act="active" data-em="${esc(x.email)}">Duyệt</button>`:'',
-      x.status==='locked'?`<button class="qbtn sm" data-act="active" data-em="${esc(x.email)}">Mở khoá</button>`:`<button class="qbtn sm danger" data-act="locked" data-em="${esc(x.email)}">Khoá</button>`,
-      `<button class="qbtn sm" data-act="revoke" data-em="${esc(x.email)}" title="Buộc đăng xuất trên mọi thiết bị">Đăng xuất</button>`].join('');
-    return `<tr><td data-l="Email">${esc(x.email)}${self?' <span class="anote">(bạn)</span>':''}</td><td data-l="Trạng thái"><span class="pill ${cls}">${lab}</span></td><td data-l="Vai trò">${x.role==='admin'?'Admin':'Người dùng'}</td><td data-l="Tạo lúc">${fmt(x.created)}</td><td data-l="Đăng nhập cuối">${fmt(x.lastLogin)}</td><td data-l="Số lần">${x.logins||0}</td><td class="aact">${acts}</td></tr>`}).join('')||'<tr><td colspan="7" class="anote">Không có tài khoản phù hợp.</td></tr>';
+  const q=$('aq').value.trim().toLowerCase(),fn=(FILTERS.find(f=>f[0]===FIL)||FILTERS[0])[2],so=$('asort').value;
+  const t=v=>new Date(v).getTime()||0;
+  const rows=u.filter(x=>fn(x)&&(!q||[x.email,x.name,x.note].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.status==='pending')-(a.status==='pending')||(so==='email'?a.email.localeCompare(b.email):so==='seen'?t(b.lastSeen||b.lastLogin)-t(a.lastSeen||a.lastLogin):t(b.created)-t(a.created)));
+  SEL.forEach(e=>{if(!u.some(x=>x.email===e))SEL.delete(e)});
+  const me=window.AUTH.me().email;
+  $('ulist').innerHTML=rows.map(x=>{const [lab,cls]=ST[x.status]||[x.status,''];const adm=x.role==='admin';const e=esc(x.email);
+    const acts=adm?'<span class="anote">Admin · sửa trong sheet Config</span>':[
+      x.status==='pending'?`<button class="qbtn sm pri" data-act="active" data-em="${e}">Duyệt</button>`:'',
+      x.status==='locked'?`<button class="qbtn sm pri" data-act="active" data-em="${e}">Mở khoá</button>`:`<button class="qbtn sm danger" data-act="locked" data-em="${e}">Khoá</button>`,
+      `<button class="qbtn sm" data-act="revoke" data-em="${e}" title="Buộc đăng xuất trên mọi thiết bị">Đăng xuất</button>`,
+      `<button class="qbtn sm" data-act="note" data-em="${e}">Ghi chú</button>`].join('');
+    return `<div class="urow ${x.status}${SEL.has(x.email)?' sel':''}">
+      ${adm?'<span class="uck"></span>':`<label class="uck"><input type="checkbox" data-sel="${e}"${SEL.has(x.email)?' checked':''} aria-label="Chọn ${e}"></label>`}
+      <span class="uav${online(x)?' on':''}" title="${online(x)?'Đang dùng':''}">${esc((x.name||x.email)[0].toUpperCase())}</span>
+      <div class="umain"><div class="u1">${x.name?`<b>${esc(x.name)}</b> `:''}<span class="uem">${e}</span>${x.email===me?' <span class="anote">(bạn)</span>':''}</div>
+        <div class="u2"><span class="pill ${cls}">${lab}</span>${adm?'<span class="tag adm">Admin</span>':''}${isNew(x)?'<span class="tag new">Mới</span>':''}${x.method==='google'?'<span class="tag">Google</span>':x.method?'<span class="tag">Mã email</span>':''}
+          <span>Tạo ${ago(x.created)}</span><span>· Hoạt động ${ago(x.lastSeen||x.lastLogin)}</span><span>· ${x.logins||0} lần đăng nhập</span>${x.sessions?`<span>· ${x.sessions} thiết bị${x.ua?' ('+esc(device(x.ua))+')':''}</span>`:''}</div>
+        ${x.note?`<div class="u3">${esc(x.note)}</div>`:''}</div>
+      <div class="aact">${acts}</div></div>`}).join('')||'<p class="anote">Không có tài khoản phù hợp.</p>';
+  $('abulk').hidden=!SEL.size;$('aseln').textContent=SEL.size+' đã chọn';$('aall').checked=rows.length&&rows.filter(x=>x.role!=='admin').every(x=>SEL.has(x.email));
   const fs=$('afs').value;
   const fb=D.feedback.filter(x=>!fs||(fs==='new'?x.status!=='done':x.status==='done')).sort((a,b)=>String(b.time).localeCompare(String(a.time)));
   $('afb').innerHTML=fb.map(x=>`<div class="fbi big"><div class="fbh"><span><b>${esc(x.email)}</b> · ${fmt(x.time)}</span><span class="pill ${x.status==='done'?'ok':'warn'}">${x.status==='done'?'Đã xử lý':'Chưa xử lý'}</span></div><div class="fbw">${esc(x.context)}${x.hash?` · <a href="${esc(x.hash)}">mở chỗ này</a>`:''}</div><div class="fbt">${esc(x.text)}</div><textarea class="fbreply" data-id="${esc(x.id)}" placeholder="Phản hồi cho người gửi (tùy chọn)…">${esc(x.reply||'')}</textarea><div class="row">${x.status==='done'?`<button class="qbtn sm" data-fb="new" data-id="${esc(x.id)}">Đánh dấu chưa xử lý</button>`:''}<button class="qbtn sm pri" data-fb="done" data-id="${esc(x.id)}">Lưu phản hồi & đánh dấu xong</button></div></div>`).join('')||'<p class="anote">Không có góp ý.</p>';
@@ -55,8 +78,19 @@ function render(){
   $('aadmins').innerHTML=`Email admin (sửa trong sheet <b>Config</b>, khoá ADMIN_EMAILS): ${esc(D.config.ADMIN_EMAILS||'—')}`}
 document.querySelector('.atabs').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;
   document.querySelectorAll('.atabs [data-at]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.apane').forEach(p=>p.hidden=p.dataset.ap!==b.dataset.at)});
-$('aq').oninput=render;$('af').onchange=render;$('afs').onchange=render;$('arefresh').onclick=load;
-$('atable').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const em=b.dataset.em,act=b.dataset.act;
+$('aq').oninput=render;$('asort').onchange=render;$('afs').onchange=render;$('arefresh').onclick=load;
+$('astats').addEventListener('click',e=>{const b=e.target.closest('[data-fil],[data-gofb]');if(!b)return;
+  if(b.dataset.gofb){document.querySelector('.atabs [data-at="fb"]').click();return}
+  FIL=b.dataset.fil;document.querySelector('.atabs [data-at="users"]').click();render()});
+$('ulist').addEventListener('change',e=>{const c=e.target.closest('[data-sel]');if(!c)return;c.checked?SEL.add(c.dataset.sel):SEL.delete(c.dataset.sel);render()});
+$('aall').onchange=e=>{document.querySelectorAll('#ulist [data-sel]').forEach(c=>e.target.checked?SEL.add(c.dataset.sel):SEL.delete(c.dataset.sel));render()};
+$('abclear').onclick=()=>{SEL.clear();render()};
+async function bulk(status,btn){if(status==='locked'&&!btn.dataset.arm){btn.dataset.arm=1;btn.textContent=`Bấm lần nữa để khoá ${SEL.size} tài khoản`;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='Khoá các tài khoản đã chọn'}},3000);return}
+  delete btn.dataset.arm;btn.disabled=true;const j=await window.api('admin.bulkStatus',{emails:[...SEL],status});btn.disabled=false;btn.textContent=status==='locked'?'Khoá các tài khoản đã chọn':'Mở khoá';
+  if(j.ok){toast((status==='locked'?'Đã khoá ':'Đã mở khoá ')+j.changed+' tài khoản');SEL.clear();load()}else toast(j.msg||'Lỗi')}
+$('ablock').onclick=e=>bulk('locked',e.currentTarget);$('abopen').onclick=e=>bulk('active',e.currentTarget);
+$('ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const em=b.dataset.em,act=b.dataset.act;
+  if(act==='note'){const u=D.users.find(x=>x.email===em);const v=prompt('Ghi chú cho '+em+' (chỉ admin thấy):',u&&u.note||'');if(v===null)return;const j=await window.api('admin.note',{email:em,note:v});toast(j.ok?'Đã lưu ghi chú':(j.msg||'Lỗi'));if(j.ok)load();return}
   if(act==='locked'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Bấm lần nữa';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Khoá'}},2500);return}
   b.disabled=true;const j=act==='revoke'?await window.api('admin.revoke',{email:em}):await window.api('admin.setStatus',{email:em,status:act});
   if(j.ok){toast(act==='revoke'?'Đã đăng xuất '+em+' trên mọi thiết bị':act==='locked'?'Đã khoá '+em:'Đã mở cho '+em);load()}else{b.disabled=false;toast(j.msg||'Lỗi')}});

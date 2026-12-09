@@ -12,7 +12,7 @@ async function api(action,data={}){
   try{
     const r=await fetch(CFG.API_URL,{method:'POST',body:JSON.stringify(Object.assign({action,token:ls.get(TK)||''},data)),redirect:'follow'});
     const j=await r.json();
-    if(j&&!j.ok&&['auth','locked','pending'].includes(j.code)&&action!=='requestOtp'&&action!=='verifyOtp')kick(j);
+    if(j&&!j.ok&&['auth','locked','pending'].includes(j.code)&&!['requestOtp','verifyOtp','googleLogin','publicConfig'].includes(action))kick(j);
     return j||{ok:false,code:'server',msg:'Không có phản hồi'};
   }catch(err){return {ok:false,code:'net',msg:'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'}}
 }
@@ -20,7 +20,7 @@ window.api=api;
 
 function msg(t,kind){const m=$('gmsg');m.textContent=t||'';m.className='gmsg'+(kind?' '+kind:'')}
 function busy(btn,on,label){btn.disabled=on;if(label)btn.textContent=on?'Đang xử lý…':label}
-function showGate(text,kind){document.body.classList.add('locked-out');$('gate').hidden=false;$('uchip').hidden=true;$('fbbtn').hidden=true;
+function showGate(text,kind){document.body.classList.add('locked-out');setupGoogle();$('gate').hidden=false;$('uchip').hidden=true;$('fbbtn').hidden=true;
   const em=ls.get(EM);if(em&&!$('gemail').value)$('gemail').value=em;step(1);msg(text||'',kind)}
 function hideGate(){document.body.classList.remove('locked-out');$('gate').hidden=true}
 function step(n){$('gform1').hidden=n!==1;$('gform2').hidden=n!==2;if(n===1)setTimeout(()=>$('gemail').focus(),50);else setTimeout(()=>$('gcode').focus(),50)}
@@ -51,6 +51,19 @@ async function ping(){if(!ls.get(TK)||document.hidden)return;const j=await api('
 function kick(j){ls.del(TK);me=null;clearInterval(pingTimer);if(window.setExams)window.setExams([]);showGate(TEXT[j.code]||j.msg,'err');if(location.hash==='#admin')location.hash='home'}
 async function logout(){await api('logout');ls.del(TK);me=null;clearInterval(pingTimer);if(window.setExams)window.setExams([]);showGate('Bạn đã đăng xuất.');if(location.hash==='#admin')location.hash='home'}
 function toast(t){let b=$('qtoast');if(!b){b=document.createElement('div');b.id='qtoast';b.className='qtoast';document.body.appendChild(b)}b.textContent=t;b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,4000)}
+
+/* ===== Đăng nhập bằng Google (bật khi Config có GOOGLE_CLIENT_ID) ===== */
+let gInit=false;
+async function setupGoogle(){if(gInit)return;const c=await api('publicConfig');if(!c.ok||!c.googleClientId)return;gInit=true;
+  const go=()=>{try{google.accounts.id.initialize({client_id:c.googleClientId,callback:onGoogle,ux_mode:'popup',auto_select:false,use_fedcm_for_prompt:true});
+    $('ggoo').hidden=false;google.accounts.id.renderButton($('ggbtn'),{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:Math.min(320,$('ggbtn').clientWidth||320),locale:'vi'})}catch(e){gInit=false}};
+  if(window.google&&google.accounts)return go();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=go;s.onerror=()=>{gInit=false};document.head.appendChild(s)}
+async function onGoogle(r){msg('Đang đăng nhập bằng Google…');
+  const j=await api('googleLogin',{credential:r.credential,ua:navigator.userAgent.slice(0,180)});
+  if(!j.ok){msg(TEXT[j.code]||j.msg||'Đăng nhập Google không được.','err');return}
+  ls.set(TK,j.token);ls.set(EM,j.user.email);signedIn(j.user)}
+window.__onGoogle=onGoogle;
 
 $('gform1').addEventListener('submit',sendCode);
 $('gform2').addEventListener('submit',verify);

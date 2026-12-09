@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đọc sách cú pháp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/tree.css">
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gcard" role="dialog" aria-labelledby="gtitle">
+    <div class="glogo">AS</div>
+    <h1 id="gtitle">Analysing Sentences</h1>
+    <p class="gsub">Đọc sách theo chương · luyện thi Syntax</p>
+    <form id="gform1" autocomplete="on">
+      <label class="glab" for="gemail">Email</label>
+      <input id="gemail" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" required>
+      <button class="gbtn" id="gsend">Gửi mã xác thực</button>
+    </form>
+    <form id="gform2" hidden autocomplete="off">
+      <p class="ginfo" id="ginfo"></p>
+      <label class="glab" for="gcode">Mã 6 số trong email</label>
+      <input id="gcode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required>
+      <button class="gbtn" id="gverify">Đăng nhập</button>
+      <div class="glinks"><button type="button" class="glink" id="gresend" disabled>Gửi lại mã</button><button type="button" class="glink" id="gback">Đổi email</button></div>
+    </form>
+    <div class="gmsg" id="gmsg" role="status" aria-live="polite"></div>
+    <p class="gnote">Mã chỉ dùng một lần, hết hạn sau 10 phút. Tài khoản lạ có thể bị quản trị viên khoá.</p>
+  </div>
+</div>
+
+<header class="top">
+  <a class="brand" href="#home" aria-label="Analysing Sentences — trang mục lục"><span class="logo">AS</span><span class="bt"><b>Analysing Sentences</b><small>Đọc theo chương · tìm chữ tiếng Anh</small></span></a>
+  <form class="srch" id="sform" autocomplete="off" role="search">
+    <span class="si"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>
+    <input type="search" id="q" placeholder="Tìm chữ tiếng Anh, vd: complex transitive" aria-label="Tìm trong sách" disabled>
+    <label class="chip" title="Phân biệt chữ hoa / chữ thường"><input type="checkbox" id="oCase"><span>Aa</span></label>
+    <label class="chip" title="Chỉ khớp nguyên từ"><input type="checkbox" id="oWord"><span>Nguyên từ</span></label>
+    <label class="chip" title="Chỉ tìm trong chương đang xem"><input type="checkbox" id="oCh"><span>Chương này</span></label>
+    <button class="go" id="sbtn" disabled>Tìm</button>
+  </form>
+  <div class="tright">
+  <label class="obtn" for="file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg><span>Mở PDF</span></label><input id="file" type="file" accept="application/pdf,.pdf">
+    <div class="uchip" id="uchip" hidden>
+      <span class="uav" id="uav" aria-hidden="true"></span>
+      <span class="uem" id="uemail"></span>
+      <a class="ubtn" href="#admin" id="uadmin" hidden>Quản trị</a>
+      <button type="button" class="ubtn" id="ulogout">Đăng xuất</button>
+    </div>
+  </div>
+  <div class="status"><span id="stat">Chưa mở file. Chọn file Syntax.pdf (hoặc kéo thả vào trang).</span><span class="meter" id="meter" hidden><i></i></span></div>
+</header>
+
+<section id="v-home" class="view">
+  <div class="home">
+    <div class="drop" id="drop">
+      <span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg></span>
+      <div class="dtx"><b>Mở file PDF của bạn để bắt đầu</b><span>Chọn hoặc kéo thả file Syntax.pdf. File chỉ đọc trong trình duyệt này, lần sau tự mở lại.</span></div>
+      <label class="dbtn" for="file">Chọn file</label>
+    </div>
+    <div class="hhead"><h1>Mục lục</h1><span>Bấm vào thẻ để đọc · ← → để lật trang</span></div>
+    <div class="cgrid" id="cards"></div>
+    <div class="hhead qh"><h1>Luyện thi</h1><span>Đúng/Sai · điền từ · loại động từ &amp; chức năng · vẽ cây — theo dạng đề thi</span></div>
+    <div class="cgrid" id="qcards"></div>
+  </div>
+</section>
+<section id="v-quiz" class="view"><div class="qwrap" id="qbody"></div></section>
+
+<section id="v-view" class="view">
+  <div class="vw2">
+    <div class="stage" id="stage">
+      <header class="vtop">
+        <button type="button" class="vtitle" id="pinfo" aria-haspopup="dialog" aria-expanded="false" aria-controls="vpanel"></button>
+        <form class="vsearch" id="sform2" autocomplete="off" role="search">
+          <button type="submit" class="vsi" id="s2btn" aria-label="Tìm" title="Tìm (Enter: kết quả tiếp)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+          <input type="search" id="q2" placeholder="Tìm chữ tiếng Anh…" aria-label="Tìm trong sách" disabled>
+        </form>
+        <span class="rp2" id="rpos2"></span>
+        <button type="button" class="vb lt" id="r2prev" title="Kết quả trước" aria-label="Kết quả trước" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button type="button" class="vb lt" id="r2next" title="Kết quả sau" aria-label="Kết quả sau" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </header>
+      <div class="vpanel" id="vpanel" role="dialog" aria-label="Mục lục, kết quả, ghi chú" hidden>
+        <div class="ptabs" role="tablist">
+          <button type="button" role="tab" data-tab="toc" aria-selected="true">Mục lục</button>
+          <button type="button" role="tab" data-tab="res" aria-selected="false">Kết quả <span id="rcount"></span></button>
+          <button type="button" role="tab" data-tab="notes" aria-selected="false">Ghi chú <span id="ncount"></span></button>
+          <button type="button" class="pclose" id="pclose" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="pbody" data-pane="toc"><div class="chmenu" id="chmenu" role="menu"></div></div>
+        <div class="pbody" data-pane="res" hidden>
+          <div class="ropts"><button type="button" data-opt="oCase" aria-pressed="false">Hoa/thường</button><button type="button" data-opt="oWord" aria-pressed="false">Nguyên từ</button><button type="button" data-opt="oCh" aria-pressed="false">Chỉ chương này</button></div>
+          <h3 id="rhead">Kết quả tìm kiếm</h3>
+          <div id="rnav" hidden><button class="btn" id="rprev" aria-label="Kết quả trước">↑</button> <button class="btn" id="rnext" aria-label="Kết quả sau">↓</button> <span class="empty" id="rpos"></span></div>
+          <ul class="res" id="res"><li class="empty">Gõ chữ tiếng Anh vào ô tìm ở thanh trên.</li></ul>
+        </div>
+        <div class="pbody" data-pane="notes" hidden><ul class="res mynotes" id="mynotes"><li class="empty">Chọn công cụ “Ghi chú” rồi bấm lên trang để thêm.</li></ul></div>
+        <select id="chsel" hidden></select><div id="jumps" hidden></div>
+      </div>
+<div class="modal" id="modal" hidden>
+  <form class="dlg" id="nform" role="dialog" aria-modal="true" aria-labelledby="ntitle">
+    <h2 id="ntitle">Ghi chú</h2>
+    <textarea id="ntext" placeholder="Gõ ghi chú…"></textarea>
+    <div class="row"><span style="font-size:14px;color:var(--mute)">Màu giấy</span><span id="nsw" style="display:flex;gap:6px"></span></div>
+    <div class="row"><button type="button" class="btn danger" id="ndel">Xóa ghi chú</button><span class="grow"></span><button type="button" class="btn" id="ncancel">Hủy</button><button class="btn pri" id="nsave">Lưu</button></div>
+  </form>
+</div>
+      <button class="nav l" id="prev" aria-label="Trang trước" hidden>‹</button>
+      <button class="nav r" id="next" aria-label="Trang sau" hidden>›</button>
+      <div class="sheetwrap" id="wrap"><div class="sheet" id="sheet" data-tool="view"><canvas id="cv"></canvas><canvas id="ink"></canvas><div class="notes" id="notes"></div></div></div>
+      <footer class="vbot">
+        <i class="vline"></i>
+        <button type="button" class="vb" id="tprev" title="Trang trước (←)" aria-label="Trang trước"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="vpage"><button type="button" class="vtoc" id="tocbtn" title="Mục lục" aria-label="Mục lục"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><input id="pgin" type="text" inputmode="numeric" aria-label="Số trang sách, gõ rồi Enter" title="Gõ số trang sách rồi Enter"><span id="pgtot"></span></div>
+        <button type="button" class="vb" id="tnext" title="Trang sau (→)" aria-label="Trang sau"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="vprog" id="vprog" title="Bấm để nhảy trong chương"><i id="cprog"></i></div>
+        <div class="trayw" id="trayw">
+          <button type="button" class="vb" id="penbtn" title="Vẽ, tô, ghi chú" aria-label="Công cụ vẽ và ghi chú" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5z"/><path d="M13.5 7l3.5 3.5"/></svg></button>
+          <div class="tray" id="tools" role="toolbar" aria-label="Công cụ ghi chú" hidden>
+            <button class="vb tb" style="--c:#495057" data-tool="view" aria-pressed="true" title="Xem, lật trang" aria-label="Xem"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l12 8-5.5 1.5L10 18z"/></svg></button><button class="vb tb" style="--c:#1971c2" data-tool="pen" aria-pressed="false" title="Bút vẽ" aria-label="Bút vẽ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5z"/><path d="M13.5 7l3.5 3.5"/></svg></button><button class="vb tb" style="--c:#f08c00" data-tool="hl" aria-pressed="false" title="Bút dạ quang" aria-label="Bút dạ quang"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M4 21h8"/></svg></button><button class="vb tb" style="--c:#c2255c" data-tool="erase" aria-pressed="false" title="Tẩy" aria-label="Tẩy"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4.5 15.5l9-9 5 5-8.5 8.5H8z"/><path d="M9 11l5 5"/></svg></button><button class="vb tb" style="--c:#e8b100;--f:#3d2b00" data-tool="note" aria-pressed="false" title="Thêm ghi chú: bấm lên trang" aria-label="Ghi chú"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/></svg></button><span class="sep"></span><span id="swatches" style="display:flex;gap:6px"></span><select id="size" aria-label="Độ dày nét"><option value="1.5">Mảnh</option><option value="3" selected>Vừa</option><option value="6">Đậm</option></select><span class="sep"></span><button class="vb tb" style="--c:#8d5524" id="undo" title="Hoàn tác" aria-label="Hoàn tác"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a5 5 0 010 10h-3"/></svg></button><button class="vb tb" style="--c:#c92a2a" id="clearp" title="Xóa mọi nét vẽ và ghi chú của trang (bấm 2 lần)" aria-label="Xóa trang"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+          </div>
+        </div>
+        <button type="button" class="vb" id="zo" title="Thu nhỏ" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M20 20l-4.5-4.5"/></svg></button>
+        <span class="zp" id="zpct">100%</span>
+        <button type="button" class="vb" id="zi" title="Phóng to" aria-label="Phóng to"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M20 20l-4.5-4.5"/></svg></button>
+        <button type="button" class="vb hm" id="fit" title="Đang: vừa trang — bấm để vừa chiều ngang" aria-label="Đổi kiểu vừa khung"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></button>
+        <button type="button" class="vb" id="fs" title="Toàn màn hình (F)" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <a class="vb" href="#home" id="vclose" title="Về danh sách chương" aria-label="Về danh sách chương"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+      </footer>
+    </div>
+  </div>
+</section>
+
+
+<section id="v-admin" class="view">
+  <div class="awrap">
+    <div class="ahead"><a class="qback" href="#home">← Mục lục</a><h1>Quản trị</h1><button type="button" class="qbtn" id="arefresh">Tải lại</button></div>
+    <div class="astats" id="astats"></div>
+    <div class="atabs" role="tablist">
+      <button type="button" role="tab" data-at="users" aria-selected="true">Người dùng</button>
+      <button type="button" role="tab" data-at="fb" aria-selected="false">Góp ý / yêu cầu sửa <span id="afbn"></span></button>
+      <button type="button" role="tab" data-at="set" aria-selected="false">Cài đặt</button>
+    </div>
+    <div class="apane" data-ap="users">
+      <div class="atools">
+        <input type="search" id="aq" placeholder="Tìm email…" aria-label="Tìm email">
+        <select id="af" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="pending">Chờ duyệt</option><option value="active">Đang hoạt động</option><option value="locked">Đã khoá</option></select>
+        <form id="aadd" class="aadd"><input type="email" id="anew" placeholder="Thêm / mời email…" aria-label="Email mời"><button class="qbtn pri">Thêm</button></form>
+      </div>
+      <div class="scroll"><table class="atable stack" id="atable"><thead><tr><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Tạo lúc</th><th>Đăng nhập cuối</th><th>Lần</th><th>Thao tác</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="apane" data-ap="fb" hidden><div class="atools"><select id="afs" aria-label="Lọc góp ý"><option value="new">Chưa xử lý</option><option value="">Tất cả</option><option value="done">Đã xử lý</option></select></div><div id="afb"></div></div>
+    <div class="apane" data-ap="set" hidden>
+      <h3>Chế độ đăng ký tài khoản mới</h3>
+      <div class="amode" id="amode">
+        <label><input type="radio" name="mode" value="open"> <b>Mở</b> — ai có email xác thực đều vào được; admin khoá tài khoản lạ.</label>
+        <label><input type="radio" name="mode" value="approval"> <b>Cần duyệt</b> — tài khoản mới ở trạng thái chờ, admin bấm Duyệt mới dùng được.</label>
+        <label><input type="radio" name="mode" value="invite"> <b>Chỉ người được mời</b> — chỉ email admin đã thêm mới đăng nhập được.</label>
+      </div>
+      <p class="anote" id="aadmins"></p>
+    </div>
+  </div>
+</section>
+<button type="button" class="fbbtn" id="fbbtn" hidden aria-label="Góp ý, yêu cầu chỉnh sửa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Góp ý</span></button>
+<div class="modal" id="fbmodal" hidden>
+  <form class="dlg" id="fbform" role="dialog" aria-modal="true" aria-labelledby="fbtitle">
+    <h2 id="fbtitle">Góp ý / yêu cầu chỉnh sửa</h2>
+    <p class="fbctx" id="fbctx"></p>
+    <textarea id="fbtext" placeholder="Ghi rõ câu nào, sai ở đâu, nên sửa thế nào…" required></textarea>
+    <div class="row"><span class="grow fbstat" id="fbstat"></span><button type="button" class="btn" id="fbcancel">Đóng</button><button class="btn pri" id="fbsend">Gửi</button></div>
+    <details class="fbmine"><summary>Góp ý tôi đã gửi</summary><div id="fbmine"></div></details>
+  </form>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/treeeditor.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

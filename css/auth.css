@@ -137,7 +137,18 @@ body.viewing .fbbtn{bottom:72px;padding:0 12px}body.viewing .fbbtn span{display:
 .fbimgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .fbimg{width:120px;height:90px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:zoom-in;display:grid;place-items:center;font-size:11px;color:var(--mute)}
 .fbimg img{width:100%;height:100%;object-fit:cover}
-.imgbox{max-width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;align-items:center}
-.imgbox img{max-width:100%;max-height:calc(94vh - 60px);border-radius:10px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.imgbox .row{display:flex;gap:8px}.imgbox a[hidden]{display:none}
-#imgview{z-index:120}
+
+/* trình xem ảnh góp ý */
+.imgview{position:fixed;inset:0;z-index:120;background:#0d1014;display:flex;flex-direction:column;outline:0}
+.imgview[hidden]{display:none}
+.ivbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;background:rgba(0,0,0,.35)}
+.ivb{min-width:40px;min-height:40px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:600 16px "Be Vietnam Pro",sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.ivb.wide{font-size:13.5px;font-weight:500}.ivb:hover{background:rgba(255,255,255,.2)}
+.ivb.pri{background:var(--acc);border-color:transparent}.ivb.pri:hover{filter:brightness(1.1)}
+.ivpct{min-width:52px;text-align:center;color:#fff;font:600 13.5px "Be Vietnam Pro",sans-serif}
+.ivsp{flex:1}
+.ivstage{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+.ivstage.grab{cursor:grabbing}
+.ivstage img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;user-select:none;-webkit-user-select:none;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.ivhint{margin:0;padding:6px 12px 10px;text-align:center;color:rgba(255,255,255,.6);font-size:12px}
+@media(max-width:600px){.ivb.wide{font-size:12px;padding:0 8px}.ivsp{display:none}.ivhint{display:none}}

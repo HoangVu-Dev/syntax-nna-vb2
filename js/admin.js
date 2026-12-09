@@ -27,9 +27,32 @@ const IMGC={};
 async function imgData(id){if(IMGC[id])return IMGC[id];const j=await window.api('fbImage',{id});if(j.ok)IMGC[id]=j;return j}
 const thumbsHTML=ids=>ids&&ids.length?`<div class="fbimgs">${ids.map(id=>`<button type="button" class="fbimg" data-img="${esc(id)}" aria-label="Xem ảnh"><span>Đang tải ảnh…</span></button>`).join('')}</div>`:'';
 async function fillThumbs(root){for(const b of root.querySelectorAll('.fbimg:not([data-done])')){b.dataset.done=1;const j=await imgData(b.dataset.img);b.innerHTML=j.ok?`<img src="${j.data}" alt="Ảnh góp ý">`:`<span>${esc(j.msg||'Lỗi ảnh')}</span>`}}
-document.addEventListener('click',async e=>{const b=e.target.closest('.fbimg');if(!b)return;const j=await imgData(b.dataset.img);if(!j.ok)return;
-  $('imgviewi').src=j.data;$('imgviewa').href=j.url;$('imgviewa').hidden=!isAdmin();$('imgview').hidden=false});
-$('imgviewx').onclick=()=>$('imgview').hidden=true;$('imgview').addEventListener('click',e=>{if(e.target===$('imgview'))$('imgview').hidden=true});
+/* trình xem ảnh: phóng to / thu nhỏ / kéo / xoay / tải về */
+const V={z:1,x:0,y:0,r:0,fit:1,w:0,h:0};const im=$('imgviewi'),stg=$('ivstage');
+function vApply(){im.style.transform=`translate(-50%,-50%) translate(${V.x}px,${V.y}px) rotate(${V.r}deg) scale(${V.z})`;$('ivpct').textContent=Math.round(V.z*100)+'%'}
+function vFit(){const sw=stg.clientWidth-24,sh=stg.clientHeight-24,rw=V.r%180?V.h:V.w,rh=V.r%180?V.w:V.h;V.fit=Math.min(1,sw/rw,sh/rh);V.z=V.fit;V.x=V.y=0;vApply()}
+function vZoom(k,cx,cy){const nz=Math.min(8,Math.max(.1,V.z*k));if(cx!==undefined){const r=stg.getBoundingClientRect(),px=cx-r.left-r.width/2,py=cy-r.top-r.height/2;V.x=px-(px-V.x)*nz/V.z;V.y=py-(py-V.y)*nz/V.z}V.z=nz;vApply()}
+async function openViewer(id,idx){const j=await imgData(id);if(!j.ok){toast(j.msg||'Không mở được ảnh');return}
+  $('imgview').hidden=false;document.body.classList.add('te-open');V.r=0;
+  const ext=(j.data.match(/^data:image\/(\w+)/)||[,'jpg'])[1].replace('jpeg','jpg');$('ivdl').href=j.data;$('ivdl').download=`gop-y-anh-${idx||1}.${ext}`;
+  im.onload=()=>{V.w=im.naturalWidth;V.h=im.naturalHeight;vFit()};im.src=j.data;if(im.complete&&im.naturalWidth){V.w=im.naturalWidth;V.h=im.naturalHeight;vFit()}
+  $('imgview').focus()}
+function closeViewer(){$('imgview').hidden=true;document.body.classList.remove('te-open');im.removeAttribute('src')}
+document.addEventListener('click',e=>{const b=e.target.closest('.fbimg');if(!b)return;const all=[...b.parentNode.querySelectorAll('.fbimg')];openViewer(b.dataset.img,all.indexOf(b)+1)});
+$('imgview').tabIndex=-1;
+$('imgview').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;const k=z.dataset.z;
+  if(k==='in')vZoom(1.25);else if(k==='out')vZoom(.8);else if(k==='fit')vFit();else if(k==='1'){V.z=1;V.x=V.y=0;vApply()}else if(k==='rot'){V.r=(V.r+90)%360;vFit()}});
+$('imgviewx').onclick=closeViewer;
+$('imgview').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeViewer()}else if(e.key==='+'||e.key==='=')vZoom(1.25);else if(e.key==='-')vZoom(.8);else if(e.key==='0')vFit();else if(e.key==='1'){V.z=1;V.x=V.y=0;vApply()}});
+stg.addEventListener('wheel',e=>{e.preventDefault();vZoom(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+stg.addEventListener('dblclick',e=>{if(Math.abs(V.z-V.fit)<.01){V.z=1;V.x=V.y=0;vApply()}else vFit()});
+const P=new Map();let last=null;
+stg.addEventListener('pointerdown',e=>{stg.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null;stg.classList.add('grab')});
+stg.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const prev=P.get(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(P.size===1){V.x+=e.clientX-prev.x;V.y+=e.clientY-prev.y;vApply()}
+  else if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(last)vZoom(d/last,(a.x+b.x)/2,(a.y+b.y)/2);last=d}});
+['pointerup','pointercancel'].forEach(t=>stg.addEventListener(t,e=>{P.delete(e.pointerId);last=null;if(!P.size)stg.classList.remove('grab')}));
+window.addEventListener('resize',()=>{if(!$('imgview').hidden)vFit()});
 
 /* ===== góp ý ===== */
 function where(){const h=location.hash;

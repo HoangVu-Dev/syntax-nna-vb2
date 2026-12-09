@@ -169,7 +169,21 @@
   </div>
 </section>
 <button type="button" class="fbbtn" id="fbbtn" hidden aria-label="Góp ý, yêu cầu chỉnh sửa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Góp ý</span></button>
-<div class="modal" id="imgview" hidden><div class="imgbox"><img id="imgviewi" alt="Ảnh góp ý"><div class="row"><a id="imgviewa" class="btn" target="_blank" rel="noopener">Mở trong Google Drive</a><button type="button" class="btn" id="imgviewx">Đóng</button></div></div></div>
+<div class="imgview" id="imgview" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh góp ý">
+  <div class="ivbar">
+    <button type="button" class="ivb" data-z="out" title="Thu nhỏ (phím −)">−</button>
+    <span class="ivpct" id="ivpct">100%</span>
+    <button type="button" class="ivb" data-z="in" title="Phóng to (phím +)">+</button>
+    <button type="button" class="ivb wide" data-z="fit" title="Vừa màn hình (phím 0)">Vừa khung</button>
+    <button type="button" class="ivb wide" data-z="1" title="Kích thước thật (phím 1)">100%</button>
+    <button type="button" class="ivb wide" data-z="rot" title="Xoay 90°">⟳ Xoay</button>
+    <span class="ivsp"></span>
+    <a class="ivb wide pri" id="ivdl" download>⬇ Tải về máy</a>
+    <button type="button" class="ivb" id="imgviewx" title="Đóng (Esc)">✕</button>
+  </div>
+  <div class="ivstage" id="ivstage"><img id="imgviewi" alt="Ảnh góp ý" draggable="false"></div>
+  <p class="ivhint">Lăn chuột hoặc chụm 2 ngón để phóng to / thu nhỏ · kéo để di chuyển · bấm đúp để chuyển giữa vừa khung và 100%</p>
+</div>
 <div class="modal" id="fbmodal" hidden>
   <form class="dlg" id="fbform" role="dialog" aria-modal="true" aria-labelledby="fbtitle">
     <h2 id="fbtitle">Góp ý / yêu cầu chỉnh sửa</h2>

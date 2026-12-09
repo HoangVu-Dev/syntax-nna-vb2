@@ -6,6 +6,31 @@ const fmt=v=>{if(!v)return '—';const d=new Date(v);if(isNaN(d))return esc(v);c
 const ST={active:['Hoạt động','ok'],pending:['Chờ duyệt','warn'],locked:['Đã khoá','bad']};
 const toast=t=>window.AUTH&&window.AUTH.toast(t);
 
+/* ===== ảnh đính kèm góp ý ===== */
+const MAXIMG=4;let ATT=[];
+function shrink(file){return new Promise((res,rej)=>{if(!/^image\//.test(file.type))return rej(new Error('Chỉ nhận file ảnh.'));
+  const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1800,k=Math.min(1,M/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>2.6e6&&q>.4){q-=.15;d=c.toDataURL('image/jpeg',q)}res(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Không đọc được ảnh (định dạng HEIC hãy đổi sang JPG).'))};im.src=url})}
+async function addFiles(files){for(const f of [...files]){if(ATT.length>=MAXIMG){toast('Tối đa '+MAXIMG+' ảnh.');break}
+  try{ATT.push(await shrink(f))}catch(e){toast(e.message)}}drawThumbs()}
+function drawThumbs(){$('fbthumbs').innerHTML=ATT.map((d,i)=>`<span class="fbth"><img src="${d}" alt="Ảnh ${i+1}"><button type="button" data-rm="${i}" aria-label="Bỏ ảnh ${i+1}">×</button></span>`).join('');
+  document.querySelector('.fbadd').hidden=ATT.length>=MAXIMG}
+$('fbfile').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('fbthumbs').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){ATT.splice(+b.dataset.rm,1);drawThumbs()}};
+$('fbtext').addEventListener('paste',e=>{const fs=[...(e.clipboardData||{}).items||[]].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile());if(fs.length){e.preventDefault();addFiles(fs)}});
+const fbf=$('fbform');['dragover','dragenter'].forEach(t=>fbf.addEventListener(t,e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();fbf.classList.add('drop')}}));
+['dragleave','drop'].forEach(t=>fbf.addEventListener(t,e=>{fbf.classList.remove('drop')}));fbf.addEventListener('drop',e=>{if(e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
+/* xem ảnh đã gửi (tải qua máy chủ, chỉ admin hoặc người gửi) */
+const IMGC={};
+async function imgData(id){if(IMGC[id])return IMGC[id];const j=await window.api('fbImage',{id});if(j.ok)IMGC[id]=j;return j}
+const thumbsHTML=ids=>ids&&ids.length?`<div class="fbimgs">${ids.map(id=>`<button type="button" class="fbimg" data-img="${esc(id)}" aria-label="Xem ảnh"><span>Đang tải ảnh…</span></button>`).join('')}</div>`:'';
+async function fillThumbs(root){for(const b of root.querySelectorAll('.fbimg:not([data-done])')){b.dataset.done=1;const j=await imgData(b.dataset.img);b.innerHTML=j.ok?`<img src="${j.data}" alt="Ảnh góp ý">`:`<span>${esc(j.msg||'Lỗi ảnh')}</span>`}}
+document.addEventListener('click',async e=>{const b=e.target.closest('.fbimg');if(!b)return;const j=await imgData(b.dataset.img);if(!j.ok)return;
+  $('imgviewi').src=j.data;$('imgviewa').href=j.url;$('imgviewa').hidden=!isAdmin();$('imgview').hidden=false});
+$('imgviewx').onclick=()=>$('imgview').hidden=true;$('imgview').addEventListener('click',e=>{if(e.target===$('imgview'))$('imgview').hidden=true});
+
 /* ===== góp ý ===== */
 function where(){const h=location.hash;
   if(/^#de-/.test(h)){const id=h.slice(4);const t=window.examInfo?window.examInfo(id):id;
@@ -16,16 +41,16 @@ function where(){const h=location.hash;
   return 'Trang mục lục'}
 async function loadMine(){const j=await window.api('myFeedback');const el=$('fbmine');
   if(!j.ok){el.innerHTML='<p class="anote">Không tải được.</p>';return}
-  el.innerHTML=j.items.length?j.items.map(f=>`<div class="fbi"><div class="fbh"><span>${fmt(f.time)}</span><span class="pill ${f.status==='done'?'ok':'warn'}">${f.status==='done'?'Đã xử lý':'Đang chờ'}</span></div><div class="fbw">${esc(f.context)}</div><div>${esc(f.text)}</div>${f.reply?`<div class="fbr"><b>Phản hồi:</b> ${esc(f.reply)}</div>`:''}</div>`).join(''):'<p class="anote">Chưa có góp ý nào.</p>'}
-$('fbbtn').onclick=()=>{$('fbctx').textContent='Vị trí: '+where();$('fbstat').textContent='';$('fbmodal').hidden=false;setTimeout(()=>$('fbtext').focus(),30)};
+  el.innerHTML=j.items.length?j.items.map(f=>`<div class="fbi"><div class="fbh"><span>${fmt(f.time)}</span><span class="pill ${f.status==='done'?'ok':'warn'}">${f.status==='done'?'Đã xử lý':'Đang chờ'}</span></div><div class="fbw">${esc(f.context)}</div><div>${esc(f.text)}</div>${thumbsHTML(f.images)}${f.reply?`<div class="fbr"><b>Phản hồi:</b> ${esc(f.reply)}</div>`:''}</div>`).join(''):'<p class="anote">Chưa có góp ý nào.</p>';fillThumbs(el)}
+$('fbbtn').onclick=()=>{$('fbctx').textContent='Vị trí: '+where();$('fbstat').textContent='';drawThumbs();$('fbmodal').hidden=false;setTimeout(()=>$('fbtext').focus(),30)};
 $('fbcancel').onclick=()=>$('fbmodal').hidden=true;
 $('fbmodal').addEventListener('click',e=>{if(e.target===$('fbmodal'))$('fbmodal').hidden=true});
 $('fbmodal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('fbmodal').hidden=true}});
 $('fbmodal').querySelector('details').addEventListener('toggle',e=>{if(e.target.open)loadMine()});
-$('fbform').onsubmit=async e=>{e.preventDefault();const text=$('fbtext').value.trim();if(!text)return;
-  const b=$('fbsend');b.disabled=true;$('fbstat').textContent='Đang gửi…';
-  const j=await window.api('feedback',{text,context:where(),hash:location.hash});b.disabled=false;
-  if(j.ok){$('fbtext').value='';$('fbstat').textContent='Đã gửi. Cảm ơn bạn!';if($('fbmodal').querySelector('details').open)loadMine();setTimeout(()=>$('fbmodal').hidden=true,1200)}
+$('fbform').onsubmit=async e=>{e.preventDefault();const text=$('fbtext').value.trim();if(!text&&!ATT.length){$('fbstat').textContent='Hãy gõ nội dung hoặc thêm ảnh.';return}
+  const b=$('fbsend');b.disabled=true;$('fbstat').textContent=ATT.length?'Đang gửi '+ATT.length+' ảnh…':'Đang gửi…';
+  const j=await window.api('feedback',{text,context:where(),hash:location.hash,images:ATT});b.disabled=false;
+  if(j.ok){$('fbtext').value='';ATT=[];drawThumbs();$('fbstat').textContent='Đã gửi. Cảm ơn bạn!';if($('fbmodal').querySelector('details').open)loadMine();setTimeout(()=>$('fbmodal').hidden=true,1200)}
   else $('fbstat').textContent=j.msg||'Gửi không được.'};
 
 /* ===== quản trị ===== */
@@ -73,7 +98,7 @@ function render(){
   $('abulk').hidden=!SEL.size;$('aseln').textContent=SEL.size+' đã chọn';$('aall').checked=rows.length&&rows.filter(x=>x.role!=='admin').every(x=>SEL.has(x.email));
   const fs=$('afs').value;
   const fb=D.feedback.filter(x=>!fs||(fs==='new'?x.status!=='done':x.status==='done')).sort((a,b)=>String(b.time).localeCompare(String(a.time)));
-  $('afb').innerHTML=fb.map(x=>`<div class="fbi big"><div class="fbh"><span><b>${esc(x.email)}</b> · ${fmt(x.time)}</span><span class="pill ${x.status==='done'?'ok':'warn'}">${x.status==='done'?'Đã xử lý':'Chưa xử lý'}</span></div><div class="fbw">${esc(x.context)}${x.hash?` · <a href="${esc(x.hash)}">mở chỗ này</a>`:''}</div><div class="fbt">${esc(x.text)}</div><textarea class="fbreply" data-id="${esc(x.id)}" placeholder="Phản hồi cho người gửi (tùy chọn)…">${esc(x.reply||'')}</textarea><div class="row">${x.status==='done'?`<button class="qbtn sm" data-fb="new" data-id="${esc(x.id)}">Đánh dấu chưa xử lý</button>`:''}<button class="qbtn sm pri" data-fb="done" data-id="${esc(x.id)}">Lưu phản hồi & đánh dấu xong</button></div></div>`).join('')||'<p class="anote">Không có góp ý.</p>';
+  $('afb').innerHTML=fb.map(x=>`<div class="fbi big"><div class="fbh"><span><b>${esc(x.email)}</b> · ${fmt(x.time)}</span><span class="pill ${x.status==='done'?'ok':'warn'}">${x.status==='done'?'Đã xử lý':'Chưa xử lý'}</span></div><div class="fbw">${esc(x.context)}${x.hash?` · <a href="${esc(x.hash)}">mở chỗ này</a>`:''}</div><div class="fbt">${esc(x.text)}</div>${thumbsHTML(x.images)}<textarea class="fbreply" data-id="${esc(x.id)}" placeholder="Phản hồi cho người gửi (tùy chọn)…">${esc(x.reply||'')}</textarea><div class="row">${x.status==='done'?`<button class="qbtn sm" data-fb="new" data-id="${esc(x.id)}">Đánh dấu chưa xử lý</button>`:''}<button class="qbtn sm pri" data-fb="done" data-id="${esc(x.id)}">Lưu phản hồi & đánh dấu xong</button></div></div>`).join('')||'<p class="anote">Không có góp ý.</p>';fillThumbs($('afb'));
   document.querySelectorAll('#amode input').forEach(r=>r.checked=r.value===(D.config.SIGNUP_MODE||'open'));
   $('aadmins').innerHTML=`Email admin (sửa trong sheet <b>Config</b>, khoá ADMIN_EMAILS): ${esc(D.config.ADMIN_EMAILS||'—')}`}
 document.querySelector('.atabs').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;

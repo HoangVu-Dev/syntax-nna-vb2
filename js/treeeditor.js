@@ -5,6 +5,7 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lab=l=>String(l||'').replace(/''/g,'″').replace(/'/g,'′');
 const VT=[['trans','V trans'],['intrans','V intrans'],['intens','V intens'],['ditrans','V ditrans'],['complex','V complex'],['prep','V prep']];
+const NOTE={book:{'Trợ động từ & thì':'Phủ định: sách không có nút riêng — <i>not / n\'t</i> gắn chung vào trợ động từ có thì (vd <b>MOD</b> → <i>would not</i>, <b>TENSE</b> → <i>did not</i>, tr. 128–129). Kéo cả hai chữ vào cùng một nút.'}};
 const GROUPS={
   book:[
     ['Cấp câu (mệnh đề)',['S',"S'","S''",'C']],
@@ -12,8 +13,7 @@ const GROUPS={
     ['Động từ chính trong VP',VT.map(([f,t])=>['V',f,t])],
     ['Từ loại (head)',['N','V','A','Adv','P','pronoun','name']],
     ['Mạo từ / định từ trong NP',['DET','PRE-DET','QA','deg']],
-    ['Trợ động từ & thì',['tense','MOD','PERF','PROG','PASS','to']],
-    ['Phủ định',['Neg']]],
+    ['Trợ động từ & thì',['TENSE','MOD','PERF','PROG','PASS','to']]],
   key:[
     ['Cấp câu (mệnh đề)',['S','S̄','S̿','COMP']],
     ['Cụm từ',['NP','VP','VGrp','AP','AdvP','PP','NOM']],
@@ -81,7 +81,7 @@ function build(){const m=document.createElement('div');m.className='te-modal';m.
        <div class="te-tip" id="te-tip"></div>
        <div class="te-res" id="te-res" hidden></div>
        <div class="te-brbox" id="te-brbox" hidden><textarea id="te-brt" spellcheck="false"></textarea><div class="te-brrow"><button type="button" class="te-b" id="te-brapply">Áp dụng ngoặc</button><span id="te-brerr" class="te-err"></span></div></div>
-       <div class="te-canvas" id="te-canvas"><div class="te-tree" id="te-tree"></div></div>
+       <div class="te-work"><div class="te-canvas" id="te-canvas"><div class="te-tree" id="te-tree"></div></div><div class="te-side" id="te-side" aria-label="Thao tác với nút đang chọn"></div></div>
        <div class="te-ans" id="te-ans" hidden></div>
      </div>
    </div>
@@ -110,7 +110,7 @@ function palette(){const nt=S.opt.notation==='key'?'key':'book';const sn=selNode
   const chip=x=>{if(typeof x==='string')return `<button type="button" class="te-c lab" data-kind="label" data-v="${esc(x)}">${esc(lab(x))}</button>`;
     return `<button type="button" class="te-c lab vt" data-kind="label" data-v="${esc(x[0])}" data-f="${x[1]}" title="Động từ ${x[1]} (nhãn V kèm đặc điểm [${x[1]}])">V <small>[${x[1]}]</small></button>`};
   $('te-pal').innerHTML=(S.fix?`<div class="te-fixnote">Đang <b>sửa</b> nút đã chọn — bấm một nhãn bên dưới để thay vào. <button type="button" class="te-b sm" data-op="fixoff">Huỷ</button></div>`:'')+
-   GROUPS[nt].map(([h,list])=>`<h3>${h}</h3><div class="te-chips">${list.map(chip).join('')}</div>`).join('')+
+   GROUPS[nt].map(([h,list])=>`<h3>${h}</h3><div class="te-chips">${list.map(chip).join('')}</div>${NOTE[nt]&&NOTE[nt][h]?`<p class="te-note">${NOTE[nt][h]}</p>`:''}`).join('')+
    `<form class="te-own" id="te-own"><input id="te-ownv" placeholder="Nhãn khác…" aria-label="Nhãn khác"><button class="te-b sm">Thêm</button></form>`+
    FGROUPS.map(([h,list])=>`<h3>${h} <small>(bật/tắt cho nút đang chọn)</small></h3><div class="te-chips">${list.map(f=>`<button type="button" class="te-c ft${host&&host.feat.includes(f)?' on':''}" data-kind="feat" data-v="${f}">[${f}]</button>`).join('')}</div>`).join('');
   $('te-pal').classList.toggle('fixing',!!S.fix);
@@ -139,7 +139,17 @@ function lay(n,d,rows){n._d=d;
 function place(n,x){n._x=x+n._W/2;if(n.leaf!==undefined||n.tri)return;
   const s=n.kids.reduce((a,k,i)=>a+k._W+(i?GAP:0),0);let cx=x+(n._W-s)/2;n.kids.forEach(k=>{place(k,cx);cx+=k._W+GAP});
   if(n.kids.length===1)n._x=n.kids[0]._x;else if(n.kids.length>1)n._x=(n.kids[0]._x+n.kids[n.kids.length-1]._x)/2}
-function render(){const t=$('te-tree');palette();wordsBar();tip();
+function side(){const n=selNode(),leaf=n&&n.leaf!==undefined,no=!n;
+  const B=(op,ic,tx,cls,dis,title)=>`<button type="button" data-op="${op}" class="${cls||''}"${dis?' disabled':''} title="${title}"><span class="ic">${ic}</span><span class="tx">${tx}</span></button>`;
+  $('te-side').innerHTML=`<div class="te-sh">${no?'Chưa chọn nút':leaf?'Chữ: <b>'+esc(n.leaf)+'</b>':'Nút: <b>'+esc(lab(n.label)||'?')+'</b>'}</div>`+
+   B('child','＋','Thêm nhánh','',no||leaf,'Thêm một nhánh con trống dưới nút đang chọn')+
+   B('fix','⟲','Sửa',S.fix?'fix on':'fix',no,'Bấm rồi chọn nhãn / chữ trong bảng để thay vào nút đang chọn')+
+   B('edit','✎','Gõ lại','',no,'Gõ lại nhãn / chữ (bấm đúp cũng được)')+
+   B('del','✕','Xoá','del',no,'Xoá nút đang chọn và mọi nhánh bên dưới (phím Delete)')+'<i></i>'+
+   B('left','◀','Sang trái','',no,'Đổi chỗ sang trái')+B('right','▶','Sang phải','',no,'Đổi chỗ sang phải')+
+   B('tri','△','Tam giác',n&&n.tri?'on':'',no||leaf,'Vẽ tam giác (không phân tích bên trong)')+
+   B('wrap','⤒','Bọc nút cha','',no,'Thêm một nút cha trống bên trên')+B('up','⤓','Gỡ nút','',no||leaf,'Gỡ nút này, giữ các nhánh con')}
+function render(){const t=$('te-tree');palette();wordsBar();tip();side();
   if(!$('te-brbox').hidden)$('te-brt').value=ser(S.root);
   if(!S.root){t.style.width='';t.style.height='';t.innerHTML=`<div class="te-start" data-drop="root"><p>Chưa có cây. Kéo hoặc bấm một nhãn ở bảng bên trái — thường là <b>S</b> — để bắt đầu.</p><button type="button" class="te-b pri" data-start="S">Bắt đầu với S</button> <button type="button" class="te-b" data-start="NP">Bắt đầu với NP</button></div>`;return}
   const rows=[];lay(S.root,0,rows);const Y=[TOP];rows.forEach((h,i)=>Y[i+1]=Y[i]+h+ROW);
@@ -152,12 +162,8 @@ function render(){const t=$('te-tree');palette();wordsBar();tip();
     const by=y+n._h+1;
     if(n.tri){const ty=Y[n._d+1];ln+=`<path d="M${n._x} ${by}L${n._x-n._tw/2+6} ${ty}H${n._x+n._tw/2-6}Z"/>`;els+=`<div class="te-trib" data-id="${n.id}" style="left:${n._x}px;top:${ty+2}px">${esc(n._words)}</div>`;return}
     n.kids.forEach(k=>{ln+=`<line x1="${n._x}" y1="${by}" x2="${k._x}" y2="${Y[k._d]-1}"/>`;go(k)})})(S.root);
-  const sn=selNode();let tb='';
-  if(sn&&S.edit!==sn.id){const y=Y[sn._d]-44,leaf=sn.leaf!==undefined;
-    const half=leaf?120:190,tx=Math.min(Math.max(sn._x,half+4),W-half-4);tb=`<div class="te-tb" style="left:${tx}px;top:${Math.max(4,y)}px">${leaf?'':`<button type="button" data-op="child" title="Thêm một nhánh con trống">＋ Nhánh</button>`}<button type="button" class="fix${S.fix?' on':''}" data-op="fix" title="Sửa: chọn nhãn / chữ trong bảng để thay vào chỗ này">⟲ Sửa</button><button type="button" class="del" data-op="del" title="Xoá nút này và mọi nhánh bên dưới (phím Delete)">✕ Xoá</button><i></i><button type="button" data-op="edit" title="Gõ lại nhãn / chữ (bấm đúp cũng được)">✎</button><button type="button" data-op="left" title="Chuyển sang trái">◀</button><button type="button" data-op="right" title="Chuyển sang phải">▶</button>${leaf?'':`<button type="button" data-op="tri" class="${sn.tri?'on':''}" title="Vẽ tam giác (không phân tích bên trong)">△</button><button type="button" data-op="up" title="Gỡ nút này, giữ các nhánh con">Gỡ</button>`}<button type="button" data-op="wrap" title="Thêm một nút cha bên trên">Bọc</button></div>`}
   t.style.width=W+'px';t.style.height=H+'px';
-  t.innerHTML=`<svg class="te-lines" width="${W}" height="${H}">${ln}</svg>${els}${tb}<datalist id="te-dl">${PAL[S.opt.notation==='key'?'key':'book'].labels.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>`;
-  const tbe=t.querySelector('.te-tb');if(tbe){const cv=$('te-canvas'),w=tbe.offsetWidth,lo=cv.scrollLeft+w/2+4,hi=cv.scrollLeft+cv.clientWidth-w/2-4;const x=selNode()._x;tbe.style.left=Math.min(Math.max(x,lo),Math.max(lo,hi))+'px'}
+  t.innerHTML=`<svg class="te-lines" width="${W}" height="${H}">${ln}</svg>${els}<datalist id="te-dl">${PAL[S.opt.notation==='key'?'key':'book'].labels.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>`;
   const inp=$('te-in');if(inp){inp.focus();inp.select();
     const commit=()=>{if(!S||S.edit===null)return;const n=find(S.root,S.edit);S.edit=null;if(n){const v=inp.value.trim();if(n.n.leaf!==undefined){if(v!==n.n.leaf){snap();n.n.leaf=v||'•'}}else if(v!==n.n.label){snap();n.n.label=v}}changed()};
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();S.edit=null;render()}};inp.onblur=commit;inp.onpointerdown=e=>e.stopPropagation()}}
@@ -207,7 +213,7 @@ function dropTarget(x,y){const el=document.elementFromPoint(x,y);if(!el)return n
   const nd=el.closest('#te-tree .te-lab,#te-tree .te-leaf,#te-tree .te-trib');if(nd)return {el:nd,id:nd.dataset.id};
   return null}
 function onDown(e){if(e.button>0||!S)return;
-  if(e.target.closest('input,textarea,.te-tb'))return;
+  if(e.target.closest('input,textarea,.te-side'))return;
   const c=e.target.closest('[data-kind],[data-drag]');
   if(!c||!M.contains(c)){if(e.target.closest('#te-canvas')&&S.root&&!S.edit){S.sel=null;S.fix=false;render()}return}
   drag={src:c,x:e.clientX,y:e.clientY,on:false,kind:c.dataset.kind||'move',v:c.dataset.v,f:c.dataset.f,id:c.dataset.id}}

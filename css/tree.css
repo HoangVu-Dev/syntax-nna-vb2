@@ -80,3 +80,18 @@ body.te-dragging,body.te-dragging *{cursor:grabbing!important}
 .te-pal.fixing .te-c.lab{border-color:#f59e0b}
 .te-fixt{color:#b45309}.te-fixt b{color:#92400e}
 @media(prefers-reduced-motion:reduce){.te-lab.fixing,.te-leaf.fixing{animation:none}}
+/* thanh thao tác dọc bên phải */
+.te-work{flex:1;display:flex;min-height:0;min-width:0}
+.te-work .te-canvas{flex:1;min-width:0}
+.te-side{flex:0 0 132px;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--card);border-left:1px solid var(--line);overflow:auto}
+.te-sh{font-size:12px;color:var(--mute);padding:2px 4px 6px;line-height:1.35;overflow-wrap:anywhere}.te-sh b{color:var(--ink)}
+.te-side button{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:500 13px "Be Vietnam Pro",sans-serif;cursor:pointer;text-align:left}
+.te-side button .ic{width:18px;text-align:center;font-weight:700}
+.te-side button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.te-side button:disabled{opacity:.38;cursor:default}
+.te-side button.del:not(:disabled){color:#b91c1c}.te-side button.del:hover:not(:disabled){background:#dc2626;color:#fff;border-color:#dc2626}
+.te-side button.fix:not(:disabled){color:#b45309}.te-side button.fix.on{background:#f59e0b;color:#1f2937;border-color:#f59e0b}
+.te-side button.on{background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
+.te-side i{height:1px;background:var(--line);margin:4px 2px}
+.te-note{font-size:12px;line-height:1.45;color:var(--mute);margin:6px 0 0;padding:6px 8px;border-radius:8px;background:var(--bg)}
+@media(max-width:900px){.te-side{flex-basis:58px;padding:6px 5px;gap:3px}.te-sh{display:none}.te-side button{flex-direction:column;gap:0;min-height:44px;padding:3px 2px;justify-content:center;text-align:center}.te-side button .tx{font-size:9.5px;line-height:1.1}.te-side i{margin:2px}}

@@ -169,11 +169,17 @@
   </div>
 </section>
 <button type="button" class="fbbtn" id="fbbtn" hidden aria-label="Góp ý, yêu cầu chỉnh sửa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Góp ý</span></button>
+<div class="modal" id="imgview" hidden><div class="imgbox"><img id="imgviewi" alt="Ảnh góp ý"><div class="row"><a id="imgviewa" class="btn" target="_blank" rel="noopener">Mở trong Google Drive</a><button type="button" class="btn" id="imgviewx">Đóng</button></div></div></div>
 <div class="modal" id="fbmodal" hidden>
   <form class="dlg" id="fbform" role="dialog" aria-modal="true" aria-labelledby="fbtitle">
     <h2 id="fbtitle">Góp ý / yêu cầu chỉnh sửa</h2>
     <p class="fbctx" id="fbctx"></p>
-    <textarea id="fbtext" placeholder="Ghi rõ câu nào, sai ở đâu, nên sửa thế nào…" required></textarea>
+    <textarea id="fbtext" placeholder="Ghi rõ câu nào, sai ở đâu, nên sửa thế nào… (có thể dán ảnh chụp bằng Ctrl+V)"></textarea>
+    <div class="fbatt" id="fbatt">
+      <label class="fbadd"><input type="file" id="fbfile" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg><span>Thêm ảnh chụp</span></label>
+      <div class="fbthumbs" id="fbthumbs"></div>
+    </div>
+    <p class="fbhint">Chụp trang sách, chỗ web sai, hoặc cách giải của giáo viên (tối đa 4 ảnh). Trên điện thoại có thể chụp bằng camera; trên máy tính có thể kéo thả hoặc dán ảnh.</p>
     <div class="row"><span class="grow fbstat" id="fbstat"></span><button type="button" class="btn" id="fbcancel">Đóng</button><button class="btn pri" id="fbsend">Gửi</button></div>
     <details class="fbmine"><summary>Góp ý tôi đã gửi</summary><div id="fbmine"></div></details>
   </form>

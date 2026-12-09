@@ -122,3 +122,22 @@ body.viewing .fbbtn{bottom:72px;padding:0 12px}body.viewing .fbbtn span{display:
 .urow .aact .qbtn.sm{margin-top:0}
 @media(max-width:760px){.urow{grid-template-columns:22px 36px minmax(0,1fr)}.urow .aact{grid-column:1/-1}.uav{width:36px;height:36px}.abulk{top:56px}}
 @media(max-width:760px){.astats{grid-template-columns:repeat(3,1fr);gap:6px}.ast{padding:8px 10px;border-radius:12px}.ast b{font-size:20px}.ast span{font-size:11.5px}}
+
+/* ảnh góp ý */
+#fbtext{min-height:110px}
+.fbatt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.fbadd{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1.5px dashed var(--line);border-radius:10px;color:var(--acc);font-size:14px;font-weight:500;cursor:pointer}
+.fbadd:hover{border-color:var(--acc)}.fbadd[hidden]{display:none}
+.fbthumbs{display:flex;flex-wrap:wrap;gap:8px}
+.fbth{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.fbth img{width:100%;height:100%;object-fit:cover}
+.fbth button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.fbhint{font-size:12px;color:var(--mute);margin:6px 0 0;line-height:1.45}
+#fbform.drop{outline:3px dashed var(--acc);outline-offset:-6px}
+.fbimgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fbimg{width:120px;height:90px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:zoom-in;display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.fbimg img{width:100%;height:100%;object-fit:cover}
+.imgbox{max-width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;align-items:center}
+.imgbox img{max-width:100%;max-height:calc(94vh - 60px);border-radius:10px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.imgbox .row{display:flex;gap:8px}.imgbox a[hidden]{display:none}
+#imgview{z-index:120}

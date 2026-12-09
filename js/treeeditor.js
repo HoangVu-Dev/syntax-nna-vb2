@@ -4,10 +4,29 @@
 {
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lab=l=>String(l||'').replace(/''/g,'″').replace(/'/g,'′');
+const VT=[['trans','V trans'],['intrans','V intrans'],['intens','V intens'],['ditrans','V ditrans'],['complex','V complex'],['prep','V prep']];
+const GROUPS={
+  book:[
+    ['Cấp câu (mệnh đề)',['S',"S'","S''",'C']],
+    ['Cụm từ',['NP','VP','AP','AdvP','PP','NOM']],
+    ['Động từ chính trong VP',VT.map(([f,t])=>['V',f,t])],
+    ['Từ loại (head)',['N','V','A','Adv','P','pronoun','name']],
+    ['Mạo từ / định từ trong NP',['DET','PRE-DET','QA','deg']],
+    ['Trợ động từ & thì',['tense','MOD','PERF','PROG','PASS','to']],
+    ['Phủ định',['Neg']]],
+  key:[
+    ['Cấp câu (mệnh đề)',['S','S̄','S̿','COMP']],
+    ['Cụm từ',['NP','VP','VGrp','AP','AdvP','PP','NOM']],
+    ['Động từ chính trong VP',VT.map(([f,t])=>['V',f,t])],
+    ['Từ loại (head)',['N','V','A','Adv','P','PRO','PN']],
+    ['Mạo từ / định từ trong NP',['DET','ART','POSS','DEM','Q','PREDET']],
+    ['Trợ động từ & thì',['AUX','TENSE','MOD','PERF','PROG','PASS']],
+    ['Phủ định',['NEG']]]};
 const PAL={
-  book:{labels:['S',"S'","S''",'NP','VP','AP','AdvP','PP','NOM','N','V','A','Adv','P','DET','PRE-DET','QA','deg','pronoun','name','C','MOD','PERF','PROG','PASS','to','tense'],gaps:['•','•₁','•₂','Ø']},
-  key:{labels:['S','S̄','S̿','NP','VP','VGrp','AUX','AP','AdvP','PP','NOM','N','V','A','Adv','P','DET','ART','POSS','DEM','Q','PREDET','PRO','PN','COMP','TENSE','MOD','PERF','PROG','PASS','NEG'],gaps:['Ø','Ø₁','Ø₂']}};
+  book:{labels:[...new Set(GROUPS.book.flatMap(g=>g[1].filter(x=>typeof x==='string')))],gaps:['•','•₁','•₂','Ø']},
+  key:{labels:[...new Set(GROUPS.key.flatMap(g=>g[1].filter(x=>typeof x==='string')))],gaps:['Ø','Ø₁','Ø₂']}};
 const FEATS=['trans','intrans','ditrans','intens','complex','prep','past','pres','-tense'];
+const FGROUPS=[['Loại động từ',['trans','intrans','ditrans','intens','complex','prep']],['Thì',['past','pres','-tense']]];
 let uid=0;const nid=()=>'n'+(++uid);
 
 /* ===== mô hình ===== */
@@ -71,7 +90,7 @@ function build(){const m=document.createElement('div');m.className='te-modal';m.
 const $=id=>document.getElementById(id);
 let S=null; // state
 function open(opt){if(!M){M=build();wire()}
-  S={opt,root:null,sel:null,edit:null,undo:[],words:tokens(opt.sentence),cmp:null};
+  S={opt,root:null,sel:null,edit:null,fix:false,undo:[],words:tokens(opt.sentence),cmp:null};
   try{S.root=parse(opt.initial)}catch(e){S.root=null}
   if(S.root)S.sel=S.root.id;
   $('te-title').textContent=opt.title||(opt.mode==='admin'?'Sửa cây đáp án':'Tự vẽ cây');
@@ -87,10 +106,14 @@ function used(){const w=[];if(S.root)(function go(n){if(n.leaf!==undefined)Strin
 const selNode=()=>{const f=S.sel&&find(S.root,S.sel);return f?f.n:null};
 
 /* bảng nhãn + đặc điểm (trái) và dải chữ trong câu (trên cây) */
-function palette(){const p=PAL[S.opt.notation==='key'?'key':'book'];const sn=selNode();const host=sn&&sn.leaf===undefined?sn:null;
-  $('te-pal').innerHTML=`<h3>Nhãn nút</h3><div class="te-chips">${p.labels.map(l=>`<button type="button" class="te-c lab" data-kind="label" data-v="${esc(l)}">${esc(lab(l))}</button>`).join('')}</div>
-   <form class="te-own" id="te-own"><input id="te-ownv" placeholder="Nhãn khác…" aria-label="Nhãn khác"><button class="te-b sm">Thêm</button></form>
-   <h3>Đặc điểm <small>(bật/tắt cho nút đang chọn)</small></h3><div class="te-chips">${FEATS.map(f=>`<button type="button" class="te-c ft${host&&host.feat.includes(f)?' on':''}" data-kind="feat" data-v="${f}">[${f}]</button>`).join('')}</div>`;
+function palette(){const nt=S.opt.notation==='key'?'key':'book';const sn=selNode();const host=sn&&sn.leaf===undefined?sn:null;
+  const chip=x=>{if(typeof x==='string')return `<button type="button" class="te-c lab" data-kind="label" data-v="${esc(x)}">${esc(lab(x))}</button>`;
+    return `<button type="button" class="te-c lab vt" data-kind="label" data-v="${esc(x[0])}" data-f="${x[1]}" title="Động từ ${x[1]} (nhãn V kèm đặc điểm [${x[1]}])">V <small>[${x[1]}]</small></button>`};
+  $('te-pal').innerHTML=(S.fix?`<div class="te-fixnote">Đang <b>sửa</b> nút đã chọn — bấm một nhãn bên dưới để thay vào. <button type="button" class="te-b sm" data-op="fixoff">Huỷ</button></div>`:'')+
+   GROUPS[nt].map(([h,list])=>`<h3>${h}</h3><div class="te-chips">${list.map(chip).join('')}</div>`).join('')+
+   `<form class="te-own" id="te-own"><input id="te-ownv" placeholder="Nhãn khác…" aria-label="Nhãn khác"><button class="te-b sm">Thêm</button></form>`+
+   FGROUPS.map(([h,list])=>`<h3>${h} <small>(bật/tắt cho nút đang chọn)</small></h3><div class="te-chips">${list.map(f=>`<button type="button" class="te-c ft${host&&host.feat.includes(f)?' on':''}" data-kind="feat" data-v="${f}">[${f}]</button>`).join('')}</div>`).join('');
+  $('te-pal').classList.toggle('fixing',!!S.fix);
   $('te-own').onsubmit=e=>{e.preventDefault();const v=$('te-ownv').value.trim();if(!v)return;applyChip('label',v);$('te-ownv').value=''}}
 function wordsBar(){const p=PAL[S.opt.notation==='key'?'key':'book'];const u=used();const cnt={};u.forEach(w=>cnt[w]=(cnt[w]||0)+1);const seen={};
   $('te-words').innerHTML=`<span class="te-wl">Chữ trong câu</span>${S.words.map(w=>{const k=w.toLowerCase();seen[k]=(seen[k]||0)+1;const usedUp=(cnt[k]||0)>=seen[k];return `<button type="button" class="te-c wd${usedUp?' used':''}" data-kind="word" data-v="${esc(w)}" title="${usedUp?'Đã dùng trên cây':'Kéo vào cây hoặc bấm để thêm dưới nút đang chọn'}">${esc(w)}</button>`}).join('')}
@@ -100,6 +123,7 @@ function wordsBar(){const p=PAL[S.opt.notation==='key'?'key':'book'];const u=use
 function tip(){const t=$('te-tip');const n=selNode();
   if(!S.root){t.innerHTML='Bấm <b>S</b> (hoặc nhãn khác) ở bảng bên trái để bắt đầu cây.';return}
   if(!n){t.innerHTML='Bấm vào một nút trên cây để chọn nó.';return}
+  if(S.fix){t.innerHTML=n.leaf!==undefined?`<span class="te-fixt">Đang sửa chữ <b>${esc(n.leaf)}</b></span> — bấm một chữ ở dải trên để thay vào (hoặc ✎ để gõ).`:`<span class="te-fixt">Đang sửa nút <b>${esc(lab(n.label)||'?')}</b></span> — bấm một nhãn ở bảng bên trái để thay vào, các nhánh con giữ nguyên.`;return}
   if(n.leaf!==undefined){t.innerHTML=`Đang chọn chữ <b>${esc(n.leaf)}</b> — bấm một nhãn để đặt nhãn ngay trên chữ này.`;return}
   t.innerHTML=n.label?`Đang chọn <b>${esc(lab(n.label))}</b> — bấm hoặc kéo nhãn / chữ để thêm <b>nhánh dưới ${esc(lab(n.label))}</b>. Bấm nút khác để chọn nút đó.`:'Nút mới chưa có nhãn — bấm một nhãn ở bảng bên trái để đặt tên.'}
 
@@ -122,7 +146,7 @@ function render(){const t=$('te-tree');palette();wordsBar();tip();
   const cv=$('te-canvas');const W=Math.max(S.root._W+PADX*2,cv.clientWidth-2),H=Y[rows.length]+40;
   place(S.root,(W-S.root._W)/2);
   let els='',ln='';
-  (function go(n){const y=Y[n._d];const g=S.cmp&&n.leaf===undefined?(S.cmp.good.has(n.id)?' ok':' bad'):'';const sel=S.sel===n.id?' sel':'';
+  (function go(n){const y=Y[n._d];const g=S.cmp&&n.leaf===undefined?(S.cmp.good.has(n.id)?' ok':' bad'):'';const sel=S.sel===n.id?(S.fix?' sel fixing':' sel'):'';
     if(n.leaf!==undefined){els+=`<div class="te-leaf${sel}" data-id="${n.id}" data-drag="move" style="left:${n._x}px;top:${y}px">${S.edit===n.id?`<input class="te-in" id="te-in" value="${esc(n.leaf)}" size="${Math.max(3,n.leaf.length)}">`:esc(n.leaf)||'•'}</div>`;return}
     els+=`<div class="te-lab${sel}${n.label?'':' empty'}${g}" data-id="${n.id}" data-drag="move" tabindex="0" style="left:${n._x}px;top:${y}px">${S.edit===n.id?`<input class="te-in" id="te-in" value="${esc(n.label)}" size="${Math.max(3,n.label.length)}" list="te-dl">`:(n.label?esc(lab(n.label)):'?')}${n.feat.map(f=>`<span class="te-ft">[${esc(f)}]</span>`).join('')}</div>`;
     const by=y+n._h+1;
@@ -130,7 +154,7 @@ function render(){const t=$('te-tree');palette();wordsBar();tip();
     n.kids.forEach(k=>{ln+=`<line x1="${n._x}" y1="${by}" x2="${k._x}" y2="${Y[k._d]-1}"/>`;go(k)})})(S.root);
   const sn=selNode();let tb='';
   if(sn&&S.edit!==sn.id){const y=Y[sn._d]-44,leaf=sn.leaf!==undefined;
-    const half=leaf?120:190,tx=Math.min(Math.max(sn._x,half+4),W-half-4);tb=`<div class="te-tb" style="left:${tx}px;top:${Math.max(4,y)}px">${leaf?'':`<button type="button" data-op="child" title="Thêm một nhánh con trống">＋ Nhánh</button>`}<button type="button" class="del" data-op="del" title="Xoá nút này và mọi nhánh bên dưới (phím Delete)">✕ Xoá</button><i></i><button type="button" data-op="edit" title="Gõ lại nhãn / chữ (bấm đúp cũng được)">✎</button><button type="button" data-op="left" title="Chuyển sang trái">◀</button><button type="button" data-op="right" title="Chuyển sang phải">▶</button>${leaf?'':`<button type="button" data-op="tri" class="${sn.tri?'on':''}" title="Vẽ tam giác (không phân tích bên trong)">△</button><button type="button" data-op="up" title="Gỡ nút này, giữ các nhánh con">Gỡ</button>`}<button type="button" data-op="wrap" title="Thêm một nút cha bên trên">Bọc</button></div>`}
+    const half=leaf?120:190,tx=Math.min(Math.max(sn._x,half+4),W-half-4);tb=`<div class="te-tb" style="left:${tx}px;top:${Math.max(4,y)}px">${leaf?'':`<button type="button" data-op="child" title="Thêm một nhánh con trống">＋ Nhánh</button>`}<button type="button" class="fix${S.fix?' on':''}" data-op="fix" title="Sửa: chọn nhãn / chữ trong bảng để thay vào chỗ này">⟲ Sửa</button><button type="button" class="del" data-op="del" title="Xoá nút này và mọi nhánh bên dưới (phím Delete)">✕ Xoá</button><i></i><button type="button" data-op="edit" title="Gõ lại nhãn / chữ (bấm đúp cũng được)">✎</button><button type="button" data-op="left" title="Chuyển sang trái">◀</button><button type="button" data-op="right" title="Chuyển sang phải">▶</button>${leaf?'':`<button type="button" data-op="tri" class="${sn.tri?'on':''}" title="Vẽ tam giác (không phân tích bên trong)">△</button><button type="button" data-op="up" title="Gỡ nút này, giữ các nhánh con">Gỡ</button>`}<button type="button" data-op="wrap" title="Thêm một nút cha bên trên">Bọc</button></div>`}
   t.style.width=W+'px';t.style.height=H+'px';
   t.innerHTML=`<svg class="te-lines" width="${W}" height="${H}">${ln}</svg>${els}${tb}<datalist id="te-dl">${PAL[S.opt.notation==='key'?'key':'book'].labels.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>`;
   const tbe=t.querySelector('.te-tb');if(tbe){const cv=$('te-canvas'),w=tbe.offsetWidth,lo=cv.scrollLeft+w/2+4,hi=cv.scrollLeft+cv.clientWidth-w/2-4;const x=selNode()._x;tbe.style.left=Math.min(Math.max(x,lo),Math.max(lo,hi))+'px'}
@@ -140,16 +164,21 @@ function render(){const t=$('te-tree');palette();wordsBar();tip();
 function scrollToSel(){const el=S&&S.sel&&$('te-tree').querySelector(`[data-id="${S.sel}"]`);if(el)el.scrollIntoView({block:'nearest',inline:'nearest'})}
 
 /* ===== thao tác ===== */
-const mk=v=>({id:nid(),label:v,feat:[],tri:false,kids:[]});
-function applyChip(kind,v,targetId){
-  if(!S.root){if(kind==='label'){snap();S.root=mk(v);S.sel=S.root.id;changed()}else window.AUTH&&window.AUTH.toast('Bắt đầu bằng một nhãn (vd S) trước.');return}
+const mk=(v,f)=>({id:nid(),label:v,feat:f?[...f]:[],tri:false,kids:[]});
+function applyChip(kind,v,targetId,feats){feats=feats?String(feats).split(',').filter(Boolean):[];
+  if(!S.root){if(kind==='label'){snap();S.root=mk(v,feats);S.sel=S.root.id;changed()}else window.AUTH&&window.AUTH.toast('Bắt đầu bằng một nhãn (vd S) trước.');return}
   const f=find(S.root,targetId||S.sel||S.root.id);if(!f)return;const n=f.n;
   if(kind==='feat'){const host=n.leaf!==undefined?f.p:n;if(!host)return;snap();const i=host.feat.indexOf(v);if(i>=0)host.feat.splice(i,1);else host.feat.push(v);changed();return}
+  if(S.fix&&!targetId){ // chế độ Sửa: thay nhãn / chữ của nút đang chọn
+    if(kind==='label'&&n.leaf===undefined){snap();n.label=v;if(feats.length)n.feat=n.feat.filter(x=>!FGROUPS[0][1].includes(x)).concat(feats);S.fix=false;changed();return}
+    if(kind==='word'&&n.leaf!==undefined){snap();n.leaf=v;S.fix=false;changed();return}
+    if(kind==='word'&&n.leaf===undefined){window.AUTH&&window.AUTH.toast('Đang sửa một nút nhãn — hãy chọn nhãn ở bảng bên trái.');return}
+    if(kind==='label'&&n.leaf!==undefined){window.AUTH&&window.AUTH.toast('Đang sửa một chữ — hãy chọn chữ ở dải trên cây.');return}}
   snap();
   if(kind==='label'){
-    if(n.leaf!==undefined){const w=mk(v);w.kids=[n];f.p.kids[f.p.kids.indexOf(n)]=w;S.sel=w.id}
-    else if(!n.label){n.label=v}
-    else{n.kids.push(mk(v));S.sel=n.id}}
+    if(n.leaf!==undefined){const w=mk(v,feats);w.kids=[n];f.p.kids[f.p.kids.indexOf(n)]=w;S.sel=w.id}
+    else if(!n.label){n.label=v;if(feats.length)n.feat=[...new Set([...n.feat,...feats])]}
+    else{n.kids.push(mk(v,feats));S.sel=n.id}}
   else if(kind==='word'){if(n.leaf!==undefined){f.p.kids.splice(f.p.kids.indexOf(n)+1,0,{id:nid(),leaf:v})}else n.kids.push({id:nid(),leaf:v})}
   changed()}
 function moveNode(id,targetId){if(id===targetId)return;const f=find(S.root,id),t=find(S.root,targetId);if(!f||!t||!f.p)return;
@@ -157,10 +186,11 @@ function moveNode(id,targetId){if(id===targetId)return;const f=find(S.root,id),t
   snap();f.p.kids.splice(f.p.kids.indexOf(f.n),1);
   if(t.n.leaf!==undefined){t.p.kids.splice(t.p.kids.indexOf(t.n)+1,0,f.n)}else t.n.kids.push(f.n);
   S.sel=f.n.id;changed()}
-function del(id){const f=find(S.root,id);if(!f)return;snap();if(!f.p){S.root=null;S.sel=null}else{f.p.kids.splice(f.p.kids.indexOf(f.n),1);S.sel=f.p.id}changed()}
-function op(name){const f=S.sel&&find(S.root,S.sel);if(!f)return;const n=f.n,p=f.p;
+function del(id){const f=find(S.root,id);if(!f)return;snap();S.fix=false;if(!f.p){S.root=null;S.sel=null}else{f.p.kids.splice(f.p.kids.indexOf(f.n),1);S.sel=f.p.id}changed()}
+function op(name){if(name==='fixoff'){S.fix=false;render();return}const f=S.sel&&find(S.root,S.sel);if(!f)return;const n=f.n,p=f.p;
   if(name==='del')return del(n.id);
-  if(name==='edit'){S.edit=n.id;render();return}
+  if(name==='edit'){S.edit=n.id;S.fix=false;render();return}
+  if(name==='fix'){S.fix=!S.fix;render();return}
   snap();
   if(name==='child'){const c=mk('');n.kids.push(c);S.sel=c.id}
   if(name==='tri')n.tri=!n.tri;
@@ -179,8 +209,8 @@ function dropTarget(x,y){const el=document.elementFromPoint(x,y);if(!el)return n
 function onDown(e){if(e.button>0||!S)return;
   if(e.target.closest('input,textarea,.te-tb'))return;
   const c=e.target.closest('[data-kind],[data-drag]');
-  if(!c||!M.contains(c)){if(e.target.closest('#te-canvas')&&S.root&&!S.edit){S.sel=null;render()}return}
-  drag={src:c,x:e.clientX,y:e.clientY,on:false,kind:c.dataset.kind||'move',v:c.dataset.v,id:c.dataset.id}}
+  if(!c||!M.contains(c)){if(e.target.closest('#te-canvas')&&S.root&&!S.edit){S.sel=null;S.fix=false;render()}return}
+  drag={src:c,x:e.clientX,y:e.clientY,on:false,kind:c.dataset.kind||'move',v:c.dataset.v,f:c.dataset.f,id:c.dataset.id}}
 function onMove(e){if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;
     const g=document.createElement('div');g.className='te-ghost';g.textContent=(drag.src.textContent||'').trim().slice(0,30);document.body.appendChild(g);drag.g=g;
     if(drag.kind==='move')$('te-trash').hidden=false;document.body.classList.add('te-dragging')}
@@ -188,19 +218,20 @@ function onMove(e){if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e
   const t=dropTarget(e.clientX,e.clientY);M.querySelectorAll('.te-over').forEach(x=>x.classList.remove('te-over'));if(t)t.el.classList.add('te-over')}
 function onUp(e){if(!drag)return;const d=drag;drag=null;M.querySelectorAll('.te-over').forEach(x=>x.classList.remove('te-over'));document.body.classList.remove('te-dragging');$('te-trash').hidden=true;
   if(d.g)d.g.remove();
-  if(!d.on){if(d.kind==='move'){S.sel=d.id;S.edit=null;render();return}applyChip(d.kind,d.v);return}
+  if(!d.on){if(d.kind==='move'){if(S.sel!==d.id)S.fix=false;S.sel=d.id;S.edit=null;render();return}applyChip(d.kind,d.v,null,d.f);return}
   const t=dropTarget(e.clientX,e.clientY);if(!t)return;
   if(t.trash){if(d.kind==='move')del(d.id);return}
-  if(t.kind==='root'){if(d.kind==='label')applyChip('label',d.v);return}
+  if(t.kind==='root'){if(d.kind==='label')applyChip('label',d.v,null,d.f);return}
   if(d.kind==='move'){moveNode(d.id,t.id);return}
-  applyChip(d.kind,d.v,t.id)}
+  if(S.fix&&t.id===S.sel){applyChip(d.kind,d.v,null,d.f);return}
+  applyChip(d.kind,d.v,t.id,d.f)}
 function wire(){
   M.addEventListener('pointerdown',onDown);window.addEventListener('pointermove',onMove,{passive:false});window.addEventListener('pointerup',onUp);
   M.addEventListener('click',e=>{if(!S)return;const b=e.target.closest('[data-op]');if(b){op(b.dataset.op);return}
     const st=e.target.closest('[data-start]');if(st){applyChip('label',st.dataset.start);return}});
   M.addEventListener('dblclick',e=>{const l=e.target.closest('.te-lab,.te-leaf');if(!l||!S)return;S.sel=S.edit=l.dataset.id;render()});
   M.addEventListener('keydown',e=>{if(!S)return;
-    if(e.key==='Escape'){e.stopPropagation();close();return}
+    if(e.key==='Escape'){e.stopPropagation();if(S.fix){S.fix=false;render();return}close();return}
     if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('te-undo').click();return}
     if((e.key==='Delete'||e.key==='Backspace')&&S.sel){e.preventDefault();del(S.sel)}

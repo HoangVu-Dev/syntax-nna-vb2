@@ -209,8 +209,20 @@ button,input,select{font:inherit;color:inherit}
 .sheet[data-tool=note]{cursor:copy}
 .sheet[data-tool=view] #ink{pointer-events:none}
 .notes{position:absolute;inset:0;z-index:2;pointer-events:none}
-.note{position:absolute;pointer-events:auto;max-width:200px;font:13px/1.4 "Be Vietnam Pro",sans-serif;color:#1b1b1b;padding:6px 9px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 10px rgba(0,0,0,.22);cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere;transform:translate(-2px,-2px)}
-.note:focus-visible{outline:2px solid var(--acc)}
+.note{position:absolute;pointer-events:auto;min-width:90px;background:var(--nb,#fff3a3);border-radius:4px 10px 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2);border:1px solid rgba(0,0,0,.12)}
+.note.on{z-index:3;box-shadow:0 0 0 2px var(--acc),0 6px 18px rgba(0,0,0,.25)}
+.nbar{position:absolute;left:-1px;bottom:100%;display:none;align-items:center;gap:3px;padding:3px 4px;margin-bottom:4px;border-radius:9px;background:#1f2937;box-shadow:0 4px 12px rgba(0,0,0,.25);white-space:nowrap}
+.note.on .nbar{display:flex}
+.ngrip{color:#e5e7eb;cursor:move;padding:2px 6px;font-size:15px;touch-action:none;user-select:none}
+.ndot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer}
+.ndot[aria-pressed]{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.nbar .grow{flex:1;min-width:4px}
+.nx{border:0;background:transparent;color:#fca5a5;font-size:14px;width:26px;height:24px;border-radius:6px;cursor:pointer}.nx:hover{background:#dc2626;color:#fff}
+.ntx{display:block;width:100%;min-height:1.5em;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:#111;font:500 1em/1.4 "Be Vietnam Pro",sans-serif;padding:.4em .6em}
+.ntx::placeholder{color:rgba(0,0,0,.4)}
+.nrs{position:absolute;right:-5px;top:0;bottom:0;width:10px;cursor:ew-resize;touch-action:none}
+.note.on .nrs::after{content:"";position:absolute;right:3px;top:50%;width:4px;height:22px;margin-top:-11px;border-radius:2px;background:var(--acc)}
+.sw.nsw{border:1px solid rgba(0,0,0,.25)}
 .sheet[data-tool=pen] .note,.sheet[data-tool=hl] .note{pointer-events:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal[hidden]{display:none}

@@ -219,14 +219,19 @@ $('undo').onclick=()=>{const u=undoS[page];if(!u||!u.length)return;ann[page]=JSO
 $('clearp').onclick=()=>{const a=ann[page],b=$('clearp');if(!a||(!a.s.length&&!a.n.length))return;if(b.classList.contains('arm')){snap(page);ann[page]={s:[],n:[]};saveAnn();drawInk();drawNotes();b.classList.remove('arm');b.title='Xóa mọi nét vẽ và ghi chú của trang (bấm 2 lần)'}else{b.classList.add('arm');b.title='Bấm lần nữa để xóa';setTimeout(()=>b.classList.remove('arm'),2500)}};
 /* notes: hộp chữ đặt thẳng trên trang — bấm chỗ nào gõ chỗ đó */
 const nfs=()=>Math.max(12,Math.min(24,vpW*.022));
-function noteHTML(n){return `<div class="note" data-id="${n.id}" style="left:${n.x*100}%;top:${n.y*100}%;width:${((n.w||.26)*100).toFixed(2)}%;--nb:${n.c};font-size:${nfs()}px">
+function noteHTML(n){return `<div class="note" data-id="${n.id}" style="left:${n.x*100}%;top:${n.y*100}%;${n.fw?`width:${(n.w*100).toFixed(2)}%;`:''}--nb:${n.c};font-size:${nfs()}px">
   <div class="nbar"><span class="ngrip" title="Kéo để di chuyển" aria-label="Kéo để di chuyển">⠿</span>${NOTEC.map(c=>`<button type="button" class="ndot" style="background:${c}" data-nc="${c}" aria-label="Đổi màu nền"${c===n.c?' aria-pressed="true"':''}></button>`).join('')}<span class="grow"></span><button type="button" class="nx" data-nx="1" title="Xoá ghi chú" aria-label="Xoá ghi chú">✕</button></div>
-  <textarea class="ntx" rows="1" placeholder="Gõ ghi chú…" spellcheck="false">${esc(n.t)}</textarea><span class="nrs" title="Kéo để đổi độ rộng" aria-hidden="true"></span></div>`}
-function fitTx(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+  <textarea class="ntx" rows="1" placeholder="Gõ ghi chú…" spellcheck="false">${esc(n.t)}</textarea><span class="nrs" title="Kéo để đổi độ rộng · bấm đúp để tự vừa chữ" aria-hidden="true"></span></div>`}
+let nctx=null;
+function fitTx(t){const nt=t.closest('.note'),n=nt&&nById(nt.dataset.id);
+  if(nt&&!(n&&n.fw)){if(!nctx)nctx=document.createElement('canvas').getContext('2d');const cs=getComputedStyle(t);nctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const lines=(t.value||t.placeholder).split('\n'),tw=Math.max(...lines.map(l=>nctx.measureText(l||' ').width)),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+4;
+    const maxW=$('sheet').clientWidth*.45;nt.style.width=Math.ceil(Math.min(maxW,Math.max(48,tw+pad)))+'px'}
+  t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function drawNotes(){const a=ann[page];$('notes').innerHTML=(a?a.n:[]).map(noteHTML).join('');$('notes').querySelectorAll('.ntx').forEach(fitTx)}
 const nById=id=>(ann[page]&&ann[page].n||[]).find(x=>x.id===id);
 let nSnap=null,nTimer=null;
-function newNote(x,y){snap(page);const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),x:+x.toFixed(4),y:+y.toFixed(4),w:.26,t:'',c:noteC};
+function newNote(x,y){snap(page);const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),x:+x.toFixed(4),y:+y.toFixed(4),t:'',c:noteC};
   pa(page).n.push(n);const d=document.createElement('div');d.innerHTML=noteHTML(n);const el=d.firstElementChild;$('notes').appendChild(el);const t=el.querySelector('.ntx');fitTx(t);nSnap=n.id;t.focus()}
 $('sheet').addEventListener('click',e=>{if(!pdf)return;const nt=e.target.closest('.note');
   if(nt){if(tool==='erase'){snap(page);pa(page).n=pa(page).n.filter(n=>n.id!==nt.dataset.id);saveAnn();drawNotes()}return}
@@ -235,14 +240,15 @@ $('notes').addEventListener('focusin',e=>{const nt=e.target.closest('.note');if(
 $('notes').addEventListener('focusout',e=>{const nt=e.target.closest('.note');if(!nt)return;setTimeout(()=>{if(nt.contains(document.activeElement))return;nt.classList.remove('on');nSnap=null;
   const n=nById(nt.dataset.id);if(n&&!n.t.trim()){pa(page).n=pa(page).n.filter(x=>x!==n);nt.remove()}saveAnn()},0)});
 $('notes').addEventListener('input',e=>{if(!e.target.classList.contains('ntx'))return;const n=nById(e.target.closest('.note').dataset.id);if(!n)return;n.t=e.target.value;fitTx(e.target);clearTimeout(nTimer);nTimer=setTimeout(saveAnn,500)});
+$('notes').addEventListener('dblclick',e=>{const h=e.target.closest('.nrs');if(!h)return;const nt=h.closest('.note'),n=nById(nt.dataset.id);if(n){delete n.fw;delete n.w;nt.style.width='';fitTx(nt.querySelector('.ntx'));saveAnn()}});
 $('notes').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.classList.contains('ntx')){e.preventDefault();e.stopPropagation();e.target.blur()}});
 $('notes').addEventListener('pointerdown',e=>{const nt=e.target.closest('.note');if(!nt)return;
   const dot=e.target.closest('[data-nc]');if(dot){e.preventDefault();const n=nById(nt.dataset.id);snap(page);n.c=noteC=dot.dataset.nc;nt.style.setProperty('--nb',n.c);nt.querySelectorAll('.ndot').forEach(d=>d.toggleAttribute('aria-pressed',d===dot));if(tool==='note')swatches();saveAnn();nt.querySelector('.ntx').focus();return}
   if(e.target.closest('[data-nx]')){e.preventDefault();snap(page);pa(page).n=pa(page).n.filter(x=>x.id!==nt.dataset.id);nt.remove();saveAnn();return}
   const grip=e.target.closest('.ngrip'),rs=e.target.closest('.nrs');if(!grip&&!rs)return;
-  e.preventDefault();e.stopPropagation();const n=nById(nt.dataset.id),r=$('sheet').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y,ow=n.w||.26;snap(page);
+  e.preventDefault();e.stopPropagation();const n=nById(nt.dataset.id),r=$('sheet').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y,ow=n.fw?n.w:nt.offsetWidth/r.width;snap(page);
   const mv=ev=>{if(grip){n.x=+Math.min(.98,Math.max(0,ox+(ev.clientX-sx)/r.width)).toFixed(4);n.y=+Math.min(.98,Math.max(0,oy+(ev.clientY-sy)/r.height)).toFixed(4);nt.style.left=n.x*100+'%';nt.style.top=n.y*100+'%'}
-    else{n.w=+Math.min(.9,Math.max(.1,ow+(ev.clientX-sx)/r.width)).toFixed(4);nt.style.width=n.w*100+'%';fitTx(nt.querySelector('.ntx'))}};
+    else{n.fw=1;n.w=+Math.min(.9,Math.max(.06,ow+(ev.clientX-sx)/r.width)).toFixed(4);nt.style.width=n.w*100+'%';fitTx(nt.querySelector('.ntx'))}};
   const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);saveAnn();nt.querySelector('.ntx').focus()};
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)});
 function listNotes(){const all=[];Object.keys(ann).map(Number).sort((a,b)=>a-b).forEach(p=>(ann[p].n||[]).forEach(n=>all.push({p,n})));

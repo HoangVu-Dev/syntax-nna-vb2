@@ -40,13 +40,13 @@ $('chsel').onchange=()=>{location.hash='p'+chStart(CH[$('chsel').value])};
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 function setStat(t,frac){$('stat').textContent=t;const m=$('meter');if(frac==null){m.hidden=true}else{m.hidden=false;m.firstElementChild.style.width=(frac*100)+'%'}}
 function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('asr-reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
-async function saveFile(name,buf){try{const db=await idb();db.transaction('f','readwrite').objectStore('f').put({name,buf},'pdf')}catch(e){}}
+async function saveFile(name,buf,ver){try{const db=await idb();db.transaction('f','readwrite').objectStore('f').put({name,buf,ver:ver||'local'},'pdf')}catch(e){}}
 async function loadSaved(){try{const db=await idb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
 window.__book={ready:()=>!!pdf,page:n=>pdf.getPage(n),off:()=>OFF,total:()=>N};
-async function openBuf(buf,name,save){
+async function openBuf(buf,name,save,ver){
   try{
     setStat('Đang mở '+name+'…',0);
-    if(save)saveFile(name,buf.slice(0));
+    if(save)saveFile(name,buf.slice(0),ver);
     curName=name;loadAnn();
     pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;N=pdf.numPages;
     texts=new Array(N+1).fill('');items=new Array(N+1);thumbsDone=false;
@@ -318,5 +318,19 @@ function route(){if(!/^#p\d+$/.test(location.hash)){if(document.fullscreenElemen
 }
 window.addEventListener('hashchange',route);
 route();
-loadSaved().then(s=>{if(s&&s.buf&&!pdf){openBuf(s.buf,s.name,false).then(()=>{if(pdf&&!$('q').disabled)setStat(`Đã mở lại ${s.name} từ lần trước · ${N} trang · trang sách 1 = PDF ${1+OFF}`,null)})}});
+let savedBook=null;
+const savedP=loadSaved().then(s=>{savedBook=s;if(s&&s.buf&&!pdf){return openBuf(s.buf,s.name,false).then(()=>{if(pdf&&!$('q').disabled)setStat(`Đã mở lại ${s.name} từ lần trước · ${N} trang · trang sách 1 = PDF ${1+OFF}`,null)})}});
+/* Sách đặt trong Google Drive của admin: tải tự động một lần, lưu lại trên máy; tải lại khi admin thay file */
+let bookSync=false;
+window.addEventListener('auth:in',async()=>{if(bookSync)return;bookSync=true;
+  try{await savedP;const info=await window.api('book.info');if(!info||!info.ok||info.none)return;
+    if(savedBook&&savedBook.buf&&(savedBook.ver==='local'||savedBook.ver===undefined||savedBook.ver===info.ver))return;
+    const parts=[];setStat('Đang tải sách từ Google Drive… 0%',0);$('drop').hidden=true;
+    for(let i=0;i<info.chunks;i++){let j=null;for(let t=0;t<3&&!(j&&j.ok);t++)j=await window.api('book.chunk',{i});
+      if(!j||!j.ok)throw new Error(j&&j.msg||'Không tải được');
+      const bin=atob(j.data),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u);
+      setStat(`Đang tải sách từ Google Drive… ${Math.round((i+1)/info.chunks*100)}%`,(i+1)/info.chunks)}
+    const all=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let o=0;parts.forEach(p=>{all.set(p,o);o+=p.length});
+    pdf=null;await openBuf(all.buffer,info.name,true,info.ver)}
+  catch(err){setStat('Không tải được sách từ Drive ('+(err.message||err)+'). Có thể chọn file trên máy.',null);if(!pdf)$('drop').hidden=false;bookSync=false}});
 }

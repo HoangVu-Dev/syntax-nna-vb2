@@ -123,6 +123,7 @@ function render(){
   const fb=D.feedback.filter(x=>!fs||(fs==='new'?x.status!=='done':x.status==='done')).sort((a,b)=>String(b.time).localeCompare(String(a.time)));
   $('afb').innerHTML=fb.map(x=>`<div class="fbi big"><div class="fbh"><span><b>${esc(x.email)}</b> · ${fmt(x.time)}</span><span class="pill ${x.status==='done'?'ok':'warn'}">${x.status==='done'?'Đã xử lý':'Chưa xử lý'}</span></div><div class="fbw">${esc(x.context)}${x.hash?` · <a href="${esc(x.hash)}">mở chỗ này</a>`:''}</div><div class="fbt">${esc(x.text)}</div>${thumbsHTML(x.images)}<textarea class="fbreply" data-id="${esc(x.id)}" placeholder="Phản hồi cho người gửi (tùy chọn)…">${esc(x.reply||'')}</textarea><div class="row">${x.status==='done'?`<button class="qbtn sm" data-fb="new" data-id="${esc(x.id)}">Đánh dấu chưa xử lý</button>`:''}<button class="qbtn sm pri" data-fb="done" data-id="${esc(x.id)}">Lưu phản hồi & đánh dấu xong</button></div></div>`).join('')||'<p class="anote">Không có góp ý.</p>';fillThumbs($('afb'));
   document.querySelectorAll('#amode input').forEach(r=>r.checked=r.value===(D.config.SIGNUP_MODE||'open'));
+  if(document.activeElement!==$('abookv'))$('abookv').value=D.config.BOOK_FILE?'https://drive.google.com/file/d/'+D.config.BOOK_FILE+'/view':'';
   $('aadmins').innerHTML=`Email admin (sửa trong sheet <b>Config</b>, khoá ADMIN_EMAILS): ${esc(D.config.ADMIN_EMAILS||'—')}`}
 document.querySelector('.atabs').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;
   document.querySelectorAll('.atabs [data-at]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.apane').forEach(p=>p.hidden=p.dataset.ap!==b.dataset.at)});
@@ -146,6 +147,10 @@ $('aadd').onsubmit=async e=>{e.preventDefault();const em=$('anew').value.trim().
   if(j.ok){$('anew').value='';toast('Đã thêm '+em);load()}else toast(j.msg||'Lỗi')};
 $('afb').addEventListener('click',async e=>{const b=e.target.closest('[data-fb]');if(!b)return;const id=b.dataset.id;const ta=document.querySelector(`.fbreply[data-id="${CSS.escape(id)}"]`);
   b.disabled=true;const j=await window.api('admin.reply',{id,status:b.dataset.fb,reply:ta?ta.value.trim():''});if(j.ok){toast('Đã lưu');load()}else{b.disabled=false;toast(j.msg||'Lỗi')}});
+$('abook').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||$('abook').querySelector('button');b.disabled=true;$('abookst').textContent='Đang kiểm tra file…';
+  const j=await window.api('admin.setBook',{link:$('abookv').value});b.disabled=false;
+  if(!j.ok){$('abookst').textContent=j.msg||'Lỗi';return}
+  const i=j.info||{};$('abookst').textContent=i.none?'Đã bỏ file sách trên Drive. Người dùng sẽ tự chọn file trên máy.':`Đã lưu: ${i.name} · ${(i.size/1048576).toFixed(1)} MB. Người dùng sẽ tự tải sách ở lần mở trang kế tiếp.`;toast('Đã lưu file sách')});
 $('amode').addEventListener('change',async e=>{const j=await window.api('admin.setMode',{mode:e.target.value});toast(j.ok?'Đã đổi chế độ đăng ký':(j.msg||'Lỗi'));if(j.ok)load()});
 window.addEventListener('hashchange',showAdmin);
 window.addEventListener('auth:in',()=>setTimeout(showAdmin,0));

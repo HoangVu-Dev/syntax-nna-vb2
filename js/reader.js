@@ -87,6 +87,10 @@ async function drawThumbs(){return;
 /* ---------- viewer ---------- */
 function topH(){document.documentElement.style.setProperty('--toph',document.querySelector('.top').offsetHeight+'px')}
 let lastP=0;
+/* chuyển trang → về đầu trang PDF, dù phần cuộn là khung đọc, khung toàn màn hình hay cả trang web (điện thoại) */
+function toTop(){const wrap=$('wrap');wrap.scrollTop=0;wrap.scrollLeft=Math.max(0,(wrap.scrollWidth-wrap.clientWidth)/2);
+  let el=wrap.parentElement;while(el&&el!==document.body){if(el.scrollTop>0)el.scrollTop=0;el=el.parentElement}
+  const top=$('stage').getBoundingClientRect().top;if(top<0||window.scrollY>0&&top>0)window.scrollTo({top:Math.max(0,window.scrollY+top),behavior:'auto'})}
 async function show(p){
   if(!pdf)return;p=Math.max(1,Math.min(N,p));page=p;
   const ci=chOf(p),c=CH[ci],s=chStart(c),e=chEnd(ci);
@@ -100,11 +104,12 @@ async function show(p){
   let sc=fitMode==='page'?Math.min(W/base.width,(H>200?H:W*1.5)/base.height):W/base.width;sc=Math.max(.3,sc*zoom);
   const vp=pg.getViewport({scale:sc});const dpr=window.devicePixelRatio||1;
   const cv=$('cv');cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);cv.style.width=vp.width+'px';cv.style.height=vp.height+'px';
-  const sh=$('sheet');sh.style.width=vp.width+'px';if(p!==lastP){wrap.scrollTop=0;wrap.scrollLeft=Math.max(0,(wrap.scrollWidth-wrap.clientWidth)/2);lastP=p}sh.querySelectorAll('.hl').forEach(h=>h.remove());
+  const sh=$('sheet');sh.style.width=vp.width+'px';if(p!==lastP){lastP=p;toTop();toTop.pending=true}sh.querySelectorAll('.hl').forEach(h=>h.remove());
   if(renderTask)try{renderTask.cancel()}catch(e){}
   renderTask=pg.render({canvasContext:cv.getContext('2d'),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});
   try{await renderTask.promise}catch(e){return}
   if(page!==p)return;
+  if(p===lastP&&toTop.pending){toTop.pending=false;toTop()}
   drawHL(p,vp);
   sizeInk(vp);drawInk();drawNotes();
 }

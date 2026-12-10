@@ -86,6 +86,7 @@ async function drawThumbs(){return;
 
 /* ---------- viewer ---------- */
 function topH(){document.documentElement.style.setProperty('--toph',document.querySelector('.top').offsetHeight+'px')}
+let lastP=0;
 async function show(p){
   if(!pdf)return;p=Math.max(1,Math.min(N,p));page=p;
   const ci=chOf(p),c=CH[ci],s=chStart(c),e=chEnd(ci);
@@ -99,7 +100,7 @@ async function show(p){
   let sc=fitMode==='page'?Math.min(W/base.width,(H>200?H:W*1.5)/base.height):W/base.width;sc=Math.max(.3,sc*zoom);
   const vp=pg.getViewport({scale:sc});const dpr=window.devicePixelRatio||1;
   const cv=$('cv');cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);cv.style.width=vp.width+'px';cv.style.height=vp.height+'px';
-  const sh=$('sheet');sh.style.width=vp.width+'px';sh.querySelectorAll('.hl').forEach(h=>h.remove());
+  const sh=$('sheet');sh.style.width=vp.width+'px';if(p!==lastP){wrap.scrollTop=0;wrap.scrollLeft=Math.max(0,(wrap.scrollWidth-wrap.clientWidth)/2);lastP=p}sh.querySelectorAll('.hl').forEach(h=>h.remove());
   if(renderTask)try{renderTask.cancel()}catch(e){}
   renderTask=pg.render({canvasContext:cv.getContext('2d'),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});
   try{await renderTask.promise}catch(e){return}

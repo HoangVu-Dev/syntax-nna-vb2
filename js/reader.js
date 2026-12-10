@@ -42,6 +42,7 @@ function setStat(t,frac){$('stat').textContent=t;const m=$('meter');if(frac==nul
 function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('asr-reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
 async function saveFile(name,buf){try{const db=await idb();db.transaction('f','readwrite').objectStore('f').put({name,buf},'pdf')}catch(e){}}
 async function loadSaved(){try{const db=await idb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+window.__book={ready:()=>!!pdf,page:n=>pdf.getPage(n),off:()=>OFF,total:()=>N};
 async function openBuf(buf,name,save){
   try{
     setStat('Đang mở '+name+'…',0);
@@ -95,7 +96,7 @@ async function show(p){
   if(!pdf)return;p=Math.max(1,Math.min(N,p));page=p;
   const ci=chOf(p),c=CH[ci],s=chStart(c),e=chEnd(ci);
   $('chsel').value=ci;
-  $('jumps').innerHTML=`<button class="btn" data-p="${s}">Đầu chương</button>`+c.j.map(x=>`<button class="btn" data-p="${pdfOf(x[1])}">${x[0]==='Discussion'?'Discussion (đáp án)':esc(x[0])}</button>`).join('');
+  $('jumps').innerHTML=`<button class="btn" data-p="${s}">Đầu chương</button>`+c.j.map(x=>`<button class="btn" data-p="${pdfOf(x[1])}">${x[0]==='Discussion'?'Discussion (đáp án)':esc(x[0])}</button>`).join('')+(window.hasExam&&window.hasExam('fx-'+c.n)?`<a class="btn fxbtn" href="#de-fx-${c.n}" title="Bài tập thêm có đáp án, tự soạn theo mẫu bài tập chương này">✎ Luyện thêm (có đáp án)</a>`:'');
   $('pinfo').innerHTML=`${c.n>0?`<span class="bd">Ch. ${c.n}</span>`:''}<span class="tx">${esc(c.t)}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;$('zpct').textContent=Math.round(zoom*100)+'%';$('pinfo').title=(c.n>0?'Chương '+c.n+': ':'')+c.t+' · trang sách '+bookPage(p)+' (PDF '+p+')';
   $('cprog').style.width=((p-s+1)/Math.max(1,e-s+1)*100)+'%';
   $('prev').disabled=$('tprev').disabled=p<=1;$('next').disabled=$('tnext').disabled=p>=N;if(document.activeElement!==$('pgin'))$('pgin').value=p-OFF>=1?p-OFF:'';$('pgtot').textContent='/ '+(N-OFF);

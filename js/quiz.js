@@ -48,6 +48,7 @@ window.tDraw=tDraw;
 
 let EXAMS=[];
 window.examInfo=id=>{const e=EXAMS.find(x=>x.id===id);return e?e.title:id};
+window.hasExam=id=>EXAMS.some(x=>x.id===id);
 window.setExams=arr=>{EXAMS=Array.isArray(arr)?arr:[];renderQCards();if(/^#de-/.test(location.hash))window.dispatchEvent(new HashChangeEvent('hashchange'))};
 /* ===== nhãn ===== */
 const TYPES=[['intrans','Intransitive'],['trans','Transitive'],['ditrans','Ditransitive'],['intens','Intensive'],['complex','Complex transitive'],['prep','Prepositional']];
@@ -78,18 +79,60 @@ const treeCount=e=>e.parts.reduce((n,p)=>n+(p.type==='trees'?p.items.length:p.ty
 
 /* ===== thẻ ở trang chủ ===== */
 function renderQCards(){const el=$('qcards');if(!el)return;if(!EXAMS.length){el.innerHTML='<p class="anote">Đăng nhập để tải phần Luyện thi.</p>';return}
-  const ic=e=>e.tag==='Đề thật'?'Đ':e.tag==='Đề luyện'?'L':'B';
-  el.innerHTML=EXAMS.map(e=>{const sc=score(e),ac=autoCount(e),tc=treeCount(e),rv=e.parts.reduce((n,p)=>n+(p.type==='reveal'?p.items.length:0),0);
+  const ic=e=>e.tag==='Đề thật'?'Đ':e.tag==='Đề luyện'?'L':e.tag==='Bài tập thêm'?(e.chapter||'F'):'B';
+  const GRP=[['Đề thật','Đề thi các năm'],['Đề luyện','Đề luyện'],['Bài tập','Bài tập theo chủ đề'],['Bài tập thêm','Further exercises theo chương (tự soạn theo mẫu bài tập cuối chương)']];
+  const card=e=>{const sc=score(e),ac=autoCount(e),tc=treeCount(e),rv=e.parts.reduce((n,p)=>n+(p.type==='reveal'?p.items.length:0),0);
     const bits=[`${e.parts.length} phần`];if(ac)bits.push(`${ac} câu tự chấm`);if(tc)bits.push(`${tc} cây`);if(rv)bits.push(`${rv} câu phân tích`);
-    return `<article class="ccard" role="link" tabindex="0" data-de="${e.id}" aria-label="Mở ${esc(e.title)}"><div class="no ${e.tag==='Đề thật'?'':'lt'}">${ic(e)}</div><div class="cb"><h2>${esc(e.title)}</h2><div class="pg">${esc(e.sub)}</div><div class="lk"><span class="qtag">${esc(e.tag)}</span><span class="qtag">${bits.join(' · ')}</span>${sc.max?`<span class="qtag ok">Đã chấm ${sc.got}/${sc.max}</span>`:''}</div></div></article>`}).join('')}
+    return `<article class="ccard" role="link" tabindex="0" data-de="${e.id}" aria-label="Mở ${esc(e.title)}"><div class="no ${e.tag==='Đề thật'?'':'lt'}">${ic(e)}</div><div class="cb"><h2>${esc(e.title)}</h2><div class="pg">${esc(e.sub)}</div><div class="lk"><span class="qtag">${esc(e.tag)}</span><span class="qtag">${bits.join(' · ')}</span>${sc.max?`<span class="qtag ok">Đã chấm ${sc.got}/${sc.max}</span>`:''}</div></div></article>`};
+  const known=GRP.map(g=>g[0]);const groups=GRP.map(([t,h])=>[h,EXAMS.filter(e=>e.tag===t)]).concat([['Khác',EXAMS.filter(e=>!known.includes(e.tag))]]).filter(g=>g[1].length);
+  el.innerHTML=groups.map(([h,list])=>`<h3 class="qgh">${esc(h)} <span>${list.length}</span></h3>`+list.map(card).join('')).join('')}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-de]');if(c&&c.closest('#qcards'))location.hash='de-'+c.dataset.de});
 document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('#qcards [data-de]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='de-'+c.dataset.de}});
 
 /* ===== trang đề ===== */
 let cur=null;
 const isAdm=()=>{const m=window.AUTH&&window.AUTH.me&&window.AUTH.me();return !!(m&&m.role==='admin')};
+/* căn cứ trong sách cho từng cách vẽ: [mẫu nhận diện, mô tả, trang sách] */
+const REFS=[
+  [/\[S \[S\^? |\[S \[S \[/,'Hai S nối nhau (co-ordination)',57],
+  [/\] (and|or|but) \[|\^? (and|or|but) \[/,'Co-ordination: liên từ để trơn, không gắn nhãn',57],
+  [/\[(deg|DEG) /,'deg / DEG: degree adverb bổ nghĩa A / Adv',54],
+  [/\{intrans\}/,'V [intrans]',71],[/\{trans\}/,'V [trans] + dO',71],[/\{ditrans\}/,'V [ditrans] + iO + dO',72],
+  [/\{intens\}/,'V [intens] + subject-predicative',75],[/\{complex\}/,'V [complex] + dO + oP',77],[/\{prep\}/,'V [prep] + PP (PC)',78],
+  [/\[VP \[VP|\[VP \[AdvP|\[VP \[PP/,'Adjunct: sister của VP, nằm trong một VP lớn hơn',87],
+  [/\{phrasal\}|\[Prt /,'Phrasal verb: V [phrasal] + Prt',94],
+  [/\[S \[(AdvP|PP|S')/,'S-adverbial: sister của S, dưới một S lớn hơn',100],
+  [/\{past\}|\{pres\}/,'Đặc điểm thì [past] / [pres] ở động từ đầu tiên',113],
+  [/\[MOD /,'MOD là head của một VP',115],[/\[PERF /,'PERF have là head của một VP',116],[/\[PROG /,'PROG be là head của một VP',118],
+  [/\[PASS /,'PASS be; tân ngữ thành gap • đồng chỉ số với chủ ngữ',119],
+  [/\[TENSE /,'TENSE: do mang thì; not / n’t gắn chung vào nút này',128],
+  [/\[S' \[C (?!that\]|whether\]|if\]|for\]|Ø\])[^\]]+\]/,'Câu hỏi: trợ động từ có thì lên C, để lại gap •',130],
+  [/\[NP \[PRE-DET /,'PRE-DET + NP',145],
+  [/\[DET \[(ART|DEM|POSS|Q)\^? /,'DET → ART / DEM / POSS / Q',142],
+  [/\[DET\]/,'DET rỗng (không có định từ)',143],
+  [/\[POSS \[NP/,'NP sở hữu: DET → POSS → NP + ’s',143],
+  [/\[(pronoun|name) /,'NP → pronoun / name',146],
+  [/\[NOM \[(AP|PartP) /,'AP / PartP bổ nghĩa trước, trong NOM',146],
+  [/\[AP \[QA /,'QA là head của AP, đứng trước các AP khác',146],
+  [/\[PartP /,'PartP → V-part',147],
+  [/\[N \[N /,'Danh từ ghép: N → N N',148],
+  [/\[NOM \[NOM /,'Post-modifier: sister của NOM',150],
+  [/\[NOM \[N [^\]]+\] \[PP/,'PP complement của N: sister của N',150],
+  [/\[C (that|whether|if)\]/,'S′: C là complementiser that / whether',174],
+  [/\[S' \[C Ø\]/,'S′ với C rỗng',174],
+  [/\[NP it\]/,'it rỗng nghĩa (expletive) nằm thẳng dưới NP; mệnh đề extraposed là con của S',177],
+  [/\[S'' /,'S″: wh-phrase đưa lên, để lại gap đồng chỉ số',198],
+  [/\[NOM \[NOM .*\[S'' /,'Mệnh đề quan hệ restrictive: sister của NOM',204],
+  [/\[NOM \[N [^\]]+\] \[S' /,'Mệnh đề bổ ngữ cho N: sister của N',205],
+  [/\[NP \[NP .*\] \[S'' /,'Mệnh đề quan hệ non-restrictive: sister của NP',208],
+  [/\[to \{-tense\}/,'to [-tense] là head của VP; chủ ngữ ẩn •',226],
+  [/\^/,'Tam giác: thành tố không phân tích bên trong',16]];
+function bookRefs(t){if(!cur||cur.notation==='key'||!t)return '';const seen=new Set();
+  const hits=REFS.filter(([re,l,pg])=>re.test(t)&&!seen.has(l)&&seen.add(l)).sort((a,b)=>a[2]-b[2]);
+  if(!hits.length)return '';
+  return `<div class="qrefs"><span class="qrh">Căn cứ trong sách:</span>${hits.map(([,l,pg])=>`<a class="qbook qref" href="#p${pg+(window.__OFF||15)}" data-pg="${pg}" title="Mở sách trang ${pg}">${esc(l)} <b>tr. ${pg}</b></a>`).join('')}</div>`}
 function treeBox(t,key,s){let svg;try{svg=tDraw(t)}catch(err){svg=`<span class="qerr">Cây đáp án lỗi cú pháp: ${esc(err.message)}</span>`}
-  return `<div class="qtree"><div class="qtb"><button type="button" class="qbtn show" data-tree="${key}">Xem cây đáp án</button><button type="button" class="qbtn try" data-draw="${key}">Tự vẽ (kéo thả)</button>${isAdm()?`<button type="button" class="qbtn adm" data-edtree="${key}">Sửa cây đáp án</button>`:''}</div><div class="qprev" id="prev-${key}"></div><div class="qans" id="ans-${key}" hidden><div class="tscroll">${svg}</div></div></div>`}
+  return `<div class="qtree"><div class="qtb"><button type="button" class="qbtn show" data-tree="${key}">Xem cây đáp án</button><button type="button" class="qbtn try" data-draw="${key}">Tự vẽ (kéo thả)</button>${isAdm()?`<button type="button" class="qbtn adm" data-edtree="${key}">Sửa cây đáp án</button>`:''}</div><div class="qprev" id="prev-${key}"></div><div class="qans" id="ans-${key}" hidden><div class="tscroll">${svg}</div>${bookRefs(t)}</div></div>`}
 const admBar=(pi,i)=>isAdm()?`<div class="qadm"><button type="button" class="qbtn sm adm" data-editem="${pi}-${i}">Sửa câu này</button><button type="button" class="qbtn sm danger" data-delitem="${pi}-${i}">Xoá</button></div>`:'';
 function treeRef(key){const [pi,a,b]=key.split('-').map(Number);const p=cur.parts[pi];
   if(p.type==='pairs'){const it=p.items[a].items[b];return {obj:it,sent:String(it.s||'').replace(/^\([ivx]+\)\s*|^[a-z]\.\s*/i,'')}}

@@ -11,8 +11,8 @@ const GROUPS={
     ['Cấp câu (mệnh đề)',['S',"S'","S''",'C']],
     ['Cụm từ',['NP','VP','AP','AdvP','PP','NOM']],
     ['Động từ chính trong VP',VT.map(([f,t])=>['V',f,t])],
-    ['Từ loại (head)',['N','V','A','Adv','P','pronoun','name']],
-    ['Mạo từ / định từ trong NP',['DET','PRE-DET','QA','deg']],
+    ['Từ loại (head)',['N','V','A','Adv','P','pronoun','name','Prt']],
+    ['Mạo từ / định từ trong NP',['DET','ART','DEM','POSS','Q','PRE-DET','QA','DEG','PartP','V-part']],
     ['Trợ động từ & thì',['TENSE','MOD','PERF','PROG','PASS','to']]],
   key:[
     ['Cấp câu (mệnh đề)',['S','S̄','S̿','COMP']],
@@ -25,8 +25,8 @@ const GROUPS={
 const PAL={
   book:{labels:[...new Set(GROUPS.book.flatMap(g=>g[1].filter(x=>typeof x==='string')))],gaps:['•','•₁','•₂','Ø']},
   key:{labels:[...new Set(GROUPS.key.flatMap(g=>g[1].filter(x=>typeof x==='string')))],gaps:['Ø','Ø₁','Ø₂']}};
-const FEATS=['trans','intrans','ditrans','intens','complex','prep','past','pres','-tense'];
-const FGROUPS=[['Loại động từ',['trans','intrans','ditrans','intens','complex','prep']],['Thì',['past','pres','-tense']]];
+const FEATS=['trans','intrans','ditrans','intens','complex','prep','phrasal','past','pres','-tense'];
+const FGROUPS=[['Loại động từ',['trans','intrans','ditrans','intens','complex','prep','phrasal']],['Thì',['past','pres','-tense']]];
 let uid=0;const nid=()=>'n'+(++uid);
 
 /* ===== mô hình ===== */
